@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://replicaskill.org/sitemap-index.xml

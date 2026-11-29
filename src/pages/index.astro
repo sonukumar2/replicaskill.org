@@ -1,0 +1,461 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config';
+import repoShot from '../assets/shots/github-repo.jpg';
+import installShot from '../assets/shots/readme-install.jpg';
+import elevenShot from '../assets/shots/readme-eleven.jpg';
+import csvShot from '../assets/shots/features-csv.jpg';
+
+const title = 'Replica skill: an independent guide to the 11 Claude Code skills';
+const description =
+  'How the Replica skill pack for Claude Code works: install commands, what each of the 11 skills reads and writes, the 6 Python tools, the parity math and the clean-room rules. Unofficial and educational.';
+
+const skills = [
+  { cmd: 'replica-recon', job: 'Maps the target app from public pages, store listings, screenshots and your own account', reads: 'the app URL', writes: ['recon.md', 'features.csv', 'screens/'] },
+  { cmd: 'replica-architect', job: 'Picks the stack, writes the SQL schema and access rules, lists routes by flow, orders the build', reads: 'recon.md, features.csv', writes: ['architecture.md'] },
+  { cmd: 'replica-design', job: 'Measures the screenshots into colour roles, type scale, spacing and component specs', reads: 'recon.md, screens/', writes: ['design/tokens.json', 'tokens.css', 'components.md'], tool: 'contrast.py' },
+  { cmd: 'replica-build', job: 'App shell, then the core flow end to end, then every screen with all its states', reads: 'recon, architecture, design/', writes: ['features.csv (clone column)', 'build-log.md'] },
+  { cmd: 'replica-backend', job: 'Auth, migrations, row access rules, Stripe in test mode, email, jobs, official APIs only', reads: 'architecture.md', writes: ['backend.md', '.env.example'] },
+  { cmd: 'replica-test', job: 'A numbered test plan per flow, Playwright specs, bug reports ranked S1 to S4', reads: 'flows in recon.md', writes: ['test-plan.md', 'bugs.md', 'e2e/'] },
+  { cmd: 'replica-diff', job: 'Weighted feature parity score plus a colour-blind layout diff of screenshots', reads: 'features.csv, screenshots', writes: ['parity.md', 'diffs/'], tool: 'parity.py, imgdiff.py' },
+  { cmd: 'replica-entrepreneur', job: 'Ranks what real reviewers complain about, with a link for every quote, into a fix plan and an angle', reads: 'reviews.csv you collect', writes: ['feedback.md', 'fixes.md'], tool: 'reviews.py' },
+  { cmd: 'replica-brand', job: 'Name shortlist with checks to run, new palette, logo brief, voice, then a leftovers sweep', reads: 'fixes.md', writes: ['brand.md', 'brand.json'], tool: 'sweep.py' },
+  { cmd: 'replica-launch', job: 'Landing page around the angle, pricing against the public page, a linted store listing', reads: 'fixes.md, brand.*', writes: ['launch/landing.md', 'pricing.md', 'listing.json'], tool: 'listing.py' },
+  { cmd: 'replica-deploy', job: 'Preflight gate, production env, DNS records, monitoring. Ships only after your go', reads: 'everything in replica/', writes: ['deploy.md'] },
+];
+
+const tools = [
+  { file: 'replica-diff/parity.py', lines: 228, does: 'Scores feature parity from features.csv. Weights must 3, should 2, could 1. A partial build counts 0.5. Rows marked skip, and features the original does not have, are left out of the score', gate: '--fail-under N' },
+  { file: 'replica-diff/imgdiff.py', lines: 456, does: 'Reads two PNGs with no libraries, turns both into edge maps on a grid and compares edge density per cell, so a new colour scheme does not lower the score', gate: '--fail-under N' },
+  { file: 'replica-entrepreneur/reviews.py', lines: 311, does: 'Groups the reviews you paste into themes. Drops any row without a URL. Themes with fewer than 3 reviews or a single source are marked thin', gate: 'none, report only' },
+  { file: 'replica-design/contrast.py', lines: 152, does: 'WCAG 2.2 contrast for every text and background pair in tokens.json. 4.5 for normal text, 3 for large text and UI parts', gate: 'exit 1 on any AA fail' },
+  { file: 'replica-brand/sweep.py', lines: 177, does: 'Finds the original name, domains and hex colours anywhere in your code, including inside identifiers and file names. Short hex like #06f matches #0066ff', gate: 'exit 1 if anything is found' },
+  { file: 'replica-launch/listing.py', lines: 181, does: 'Checks App Store and Google Play field limits, ranking claims in the title, wasted keyword characters and the original name in metadata', gate: 'exit 1 on errors' },
+];
+
+const parityRows = [
+  { f: 'Pick a time slot', p: 'must', w: 3, c: 'yes', got: '3' },
+  { f: 'Confirmation email', p: 'must', w: 3, c: 'partial', got: '1.5' },
+  { f: 'Reschedule link', p: 'must', w: 3, c: 'no', got: '0' },
+  { f: 'Round-robin across a team', p: 'should', w: 2, c: 'no', got: '0' },
+  { f: 'Custom booking questions', p: 'should', w: 2, c: 'yes', got: '2' },
+  { f: 'Embed on a website', p: 'could', w: 1, c: 'no', got: '0' },
+  { f: 'Their partner marketplace', p: 'could', w: null, c: 'skip', got: 'left out' },
+  { f: 'SMS reminders (original: no)', p: 'should', w: null, c: 'yes', got: 'listed as extra' },
+];
+
+const icon = {
+  gh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+};
+---
+<Base title={title} description={description}>
+  <div class="notice">
+    <div class="wrap notice-in">
+      <span>Independent, unofficial guide for educational use. Not affiliated with Jake Schincariol, opusjake.ai, Anthropic or the replica-skill repository.</span>
+    </div>
+  </div>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a href="/" class="logo"><span class="logo-mark" aria-hidden="true">R</span>replicaskill<span class="muted">.org</span></a>
+      <nav aria-label="Sections">
+        <a href="#install">Install</a>
+        <a href="#pipeline">The 11 skills</a>
+        <a href="#parity">Parity math</a>
+        <a href="#tools">Tools</a>
+        <a href="#rules">Rules</a>
+      </nav>
+      <a class="btn btn-secondary btn-sm" href={SITE.repo} rel="noopener"><Fragment set:html={icon.gh} />Source</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero wrap">
+      <div class="hero-text">
+        <p class="sheet mono">Sheet 00 · field notes, checked {SITE.checked}</p>
+        <h1>Replica: eleven Claude Code skills that map, rebuild, test and rebrand an app</h1>
+        <p class="lede">
+          Replica is an MIT-licensed skill pack by Jake Schincariol. Each skill writes plain files into a
+          <code>replica/</code> folder, and the next skill reads them. This page explains what is in the repo,
+          what each step produces, and where the limits are, from reading every <code>SKILL.md</code> and script.
+        </p>
+        <div class="cta">
+          <a class="btn btn-primary" href="#install">Install it<Fragment set:html={icon.arrow} /></a>
+          <a class="btn btn-secondary" href="#pipeline">See the 11 steps</a>
+        </div>
+        <dl class="facts">
+          <div><dt>Version</dt><dd class="mono">1.0.0</dd></div>
+          <div><dt>License</dt><dd class="mono">MIT</dd></div>
+          <div><dt>First commit</dt><dd class="mono">3 Oct 2026</dd></div>
+          <div><dt>Stars · forks</dt><dd class="mono">10.9k · 2.0k</dd></div>
+          <div><dt>Commits</dt><dd class="mono">1</dd></div>
+          <div><dt>Needs</dt><dd class="mono">Python 3.8+</dd></div>
+        </dl>
+      </div>
+      <figure class="hero-shot">
+        <div class="frame">
+          <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">github.com/Jakeschincariol/replica-skill</span></div>
+          <Image src={repoShot} alt="GitHub page of Jakeschincariol/replica-skill showing 11 replica folders, 1 commit, 10.9k stars and 2.0k forks" widths={[620, 1240]} sizes="(max-width: 960px) 100vw, 620px" loading="eager" />
+        </div>
+        <figcaption>The repository on {SITE.checked}. One branch, one commit (<span class="mono">77c9436</span>), eleven skill folders plus <span class="mono">.claude-plugin</span> and <span class="mono">tests</span>.</figcaption>
+      </figure>
+    </div>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sheet">01 / Install</span>
+          <div>
+            <h2>Three ways to install, and what changes between them</h2>
+            <p>The plugin route namespaces every command. Copying the folders gives you the short names. Both keep the Python tools.</p>
+          </div>
+        </div>
+        <div class="install-grid">
+          <div class="routes">
+            <article class="route">
+              <h3><span class="mono step">A</span>As a Claude Code plugin</h3>
+              <pre><code>/plugin marketplace add Jakeschincariol/replica-skill
+/plugin install replica-skill@replica-skill</code></pre>
+              <p>Commands show up as <code>/replica-skill:replica-recon</code>, <code>/replica-skill:replica-diff</code> and so on.</p>
+            </article>
+            <article class="route">
+              <h3><span class="mono step">B</span>Copy the folders, global</h3>
+              <pre><code>git clone https://github.com/Jakeschincariol/replica-skill.git
+cp -r replica-skill/replica-* ~/.claude/skills/</code></pre>
+              <p>Commands are plain: <code>/replica-recon</code>. For one project only, copy into that repo's <code>.claude/skills/</code> instead.</p>
+            </article>
+            <article class="route">
+              <h3><span class="mono step">C</span>Paste one SKILL.md into a chat</h3>
+              <p>Works without Claude Code. The method runs as a mode, but the six Python tools are not available, so there is no parity score, sweep or contrast check.</p>
+            </article>
+            <p class="note"><strong>Before running it:</strong> the skills are instructions plus local scripts. Read <code>replica-backend</code> and <code>replica-deploy</code> first, since they touch payments, DNS and production. To pin what you installed, check out commit <code class="mono">77c9436</code> instead of tracking <code>main</code>.</p>
+          </div>
+          <figure>
+            <div class="frame">
+              <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">replica-skill / README.md · Install</span></div>
+              <Image src={installShot} alt="The Install section of the replica-skill README with the paste, plugin and clone commands" widths={[452, 904]} sizes="(max-width: 960px) 100vw, 452px" />
+            </div>
+            <figcaption>The README's own install section. The commands on the left are copied from it unchanged.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sheet">02 / Pipeline</span>
+          <div>
+            <h2>Eleven skills, run in order, each reading the last one's files</h2>
+            <p>Everything lands in <code>replica/</code> inside your project. Any skill can run on its own, but most stop and ask for the earlier file if it is missing.</p>
+          </div>
+        </div>
+        <ol class="route-line">
+          {skills.map((s, i) => (
+            <li class="station">
+              <span class="stamp mono">{String(i + 1).padStart(2, '0')}/11</span>
+              <div class="station-body">
+                <h3><code>/{s.cmd}</code></h3>
+                <p>{s.job}</p>
+                <dl class="io">
+                  <div><dt>Reads</dt><dd class="mono">{s.reads}</dd></div>
+                  <div><dt>Writes</dt><dd class="mono">{s.writes.join(', ')}</dd></div>
+                  {s.tool && <div><dt>Tool</dt><dd class="mono">{s.tool}</dd></div>}
+                </dl>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <figure class="wide-shot">
+          <div class="frame">
+            <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">replica-skill / README.md · The eleven</span></div>
+            <Image src={elevenShot} alt="The eleven table in the replica-skill README listing each command and what it does" widths={[452, 904]} sizes="(max-width: 960px) 100vw, 560px" />
+          </div>
+          <figcaption>The README's table of commands. The reads and writes above come from each skill's own <span class="mono">SKILL.md</span>, which the README does not list.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="parity">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sheet">03 / Parity</span>
+          <div>
+            <h2>How the parity score is actually calculated</h2>
+            <p>The score comes from one CSV. Recon fills the <code>original</code> column, you fill <code>clone</code> while building, and <code>parity.py</code> does the arithmetic.</p>
+          </div>
+        </div>
+        <div class="parity-grid">
+          <figure>
+            <div class="frame">
+              <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">replica-recon / features.csv</span></div>
+              <Image src={csvShot} alt="The features.csv template on GitHub with 18 booking app features marked must, should or could" widths={[475, 950]} sizes="(max-width: 960px) 100vw, 520px" />
+            </div>
+            <figcaption>The shipped template: 18 rows for a booking app, 9 must, 5 should, 4 could. The marketplace row is pre-marked <span class="mono">skip</span> because a partner network is not something you can rebuild.</figcaption>
+          </figure>
+          <div class="calc">
+            <h3>Worked example from the repo's own test</h3>
+            <p class="muted small">Fixture in <code>tests/test_parity.py</code>. The test asserts the score equals <span class="mono">round(100 × 6.5 / 14, 1)</span>.</p>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Feature</th><th>Priority</th><th class="num">Weight</th><th>Clone</th><th class="num">Credit</th></tr></thead>
+                <tbody>
+                  {parityRows.map((r) => (
+                    <tr class={r.w === null ? 'out' : ''}>
+                      <td>{r.f}</td>
+                      <td>{r.p}</td>
+                      <td class="num mono">{r.w ?? '–'}</td>
+                      <td class="mono">{r.c}</td>
+                      <td class="num mono">{r.got}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr><td colspan="2">Total</td><td class="num mono">14</td><td></td><td class="num mono">6.5</td></tr>
+                </tfoot>
+              </table>
+            </div>
+            <div class="result">
+              <div><span class="result-num mono">46.4</span><span class="muted">feature score</span></div>
+              <div><span class="result-num mono">1 of 3</span><span class="muted">must-haves done</span></div>
+              <div><span class="result-num mono ink">Not shippable</span><span class="muted">2 must-haves missing</span></div>
+            </div>
+            <p class="small">Missing features are listed must first, unstarted before partial: Reschedule link, Confirmation email, Round-robin, Embed. With <code>--visual</code>, the overall score becomes 80% features and 20% layout from <code>imgdiff.py</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sheet">04 / Tools</span>
+          <div>
+            <h2>Six standard-library Python scripts</h2>
+            <p>No pip install and, per the README, no network calls. Three always exit with code 1 on a failure, and two do when you pass <code>--fail-under</code>, so they can block a build or a deploy.</p>
+          </div>
+        </div>
+        <div class="tools">
+          {tools.map((t) => (
+            <article class="tool">
+              <div class="tool-head">
+                <code class="tool-file">{t.file}</code>
+                <span class="mono muted small">{t.lines} lines</span>
+              </div>
+              <p>{t.does}</p>
+              <p class="gate mono small"><span class="muted">Gate:</span> {t.gate}</p>
+            </article>
+          ))}
+        </div>
+        <div class="cmds">
+          <h3>Commands as documented</h3>
+          <pre><code><span class="c"># feature parity and the missing list</span>
+python3 replica-diff/parity.py replica/features.csv
+<span class="c"># layout diff that ignores colour</span>
+python3 replica-diff/imgdiff.py original.png clone.png --out diff.png
+<span class="c"># complaints ranked, every quote linked</span>
+python3 replica-entrepreneur/reviews.py replica/reviews.csv
+<span class="c"># WCAG contrast on your tokens</span>
+python3 replica-design/contrast.py replica/design/tokens.json
+<span class="c"># anything of the original left in the code</span>
+python3 replica-brand/sweep.py . --avoid "Original App"
+<span class="c"># store listing limits and copycat checks</span>
+python3 replica-launch/listing.py replica/launch/listing.json
+<span class="c"># the repo's test suite: 6 test files covering the tools and the repo layout</span>
+python3 -m unittest discover -s tests -v</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="rules">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sheet">05 / Rules</span>
+          <div>
+            <h2>What the skills refuse to do</h2>
+            <p>The README calls it clean-room: it rebuilds what an app does, not what it owns. These are written into the skills themselves, not only the README.</p>
+          </div>
+        </div>
+        <div class="rules">
+          <div class="rule-col">
+            <h3>Recon and build</h3>
+            <ul>
+              <li>Public pages and your own account only. No logging into other accounts, no paywall or login workarounds</li>
+              <li>No reading the target's JavaScript bundles, decompiling binaries or logging its network calls to copy endpoints</li>
+              <li>Reference screenshots stay in <code>replica/screens/</code> and never ship</li>
+              <li>Every label, empty state and email is written fresh. Matching what a button does is parity, matching its sentence is copying</li>
+            </ul>
+          </div>
+          <div class="rule-col">
+            <h3>Design and brand</h3>
+            <ul>
+              <li>No logos, icons, illustrations or licensed fonts. Open icon sets like Lucide, open fonts like Inter or IBM Plex</li>
+              <li>The original's brand colour is recorded as a role and replaced at the rebrand</li>
+              <li>Name checks are marked "to run" until someone runs them. The skill never writes "available" for an unrun check</li>
+              <li><code>/replica-deploy</code> will not ship until <code>sweep.py</code> exits clean</li>
+            </ul>
+          </div>
+          <div class="rule-col">
+            <h3>Backend, reviews, deploy</h3>
+            <ul>
+              <li>Official APIs with your own keys. Never the original's private endpoints or OAuth client</li>
+              <li>You create accounts and keys. Claude writes <code>.env.example</code> with names and no values</li>
+              <li>Review quotes are verbatim and linked, never used as testimonials, and never invented</li>
+              <li>Nothing goes live without your go after the preflight</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="limits">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sheet">06 / Limits</span>
+          <div>
+            <h2>What to keep in mind before relying on it</h2>
+          </div>
+        </div>
+        <div class="limits">
+          <div class="limit"><span class="mono stamp-sm">1 commit</span><p>The whole pack landed in one commit on 3 Oct 2026. On {SITE.checked} the repo showed 33 open issues and 15 open pull requests, so expect changes.</p></div>
+          <div class="limit"><span class="mono stamp-sm">README claims</span><p>The scheduling-app walkthrough in the README (18 screens, 7 flows, parity 86, 140 reviews) is an illustration, not a recorded run.</p></div>
+          <div class="limit"><span class="mono stamp-sm">Legal</span><p>Features can still be covered by patents, trade dress and terms of service. The README itself says to talk to a lawyer before selling. Nothing here is legal advice.</p></div>
+          <div class="limit"><span class="mono stamp-sm">Testing</span><p>Playwright specs from <code>/replica-test</code> check flows. They are not a security review of auth or payments.</p></div>
+          <div class="limit"><span class="mono stamp-sm">Scope</span><p>"Clone any app" means features and flows. Content, networks and licences stay with the owner: you can rebuild a music player, not the catalogue.</p></div>
+          <div class="limit"><span class="mono stamp-sm">Size</span><p>The README's own estimate: a booking tool is weeks of work, a spreadsheet engine is not realistic. <code>/replica-recon</code> sizes it first.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sources" class="sources">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sheet">07 / Sources</span>
+          <div><h2>Where this page comes from</h2></div>
+        </div>
+        <ul class="src-list">
+          <li><a href={SITE.repo} rel="noopener">github.com/Jakeschincariol/replica-skill</a><span class="muted">README, 11 SKILL.md files, 6 scripts and the tests, read at commit <span class="mono">77c9436</span></span></li>
+          <li><a href="https://explainx.ai/blog/replica-skill-eleven-claude-skills-clone-any-app-recon-entrepreneur-guide-2026" rel="noopener">explainx.ai guide to the Replica skill</a><span class="muted">Third-party write-up, 12 Oct 2026</span></li>
+          <li><a href="https://opusjake.ai" rel="noopener">opusjake.ai</a><span class="muted">The author's site, linked from the repo</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <p><strong>replicaskill.org</strong> is an independent educational site. It is not the official website of the Replica skill and has no relation to Jake Schincariol, opusjake.ai, Anthropic or the GitHub repository. Names are used only to identify the project being described. The skill pack is MIT licensed by its author.</p>
+      <p class="muted small mono">Last checked {SITE.checked}</p>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  .notice { background: var(--raised); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+  .notice-in { padding-top: 8px; padding-bottom: 8px; }
+
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: saturate(1.2) blur(8px); border-bottom: 1px solid var(--line); }
+  .top-in { display: flex; align-items: center; gap: 32px; height: 60px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; font-size: 17px; text-decoration: none; }
+  .logo-mark { width: 24px; height: 24px; border-radius: 6px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+  .top nav { display: flex; gap: 24px; margin-left: auto; font-size: 14px; }
+  .top nav a { text-decoration: none; color: var(--text-2); transition: color 150ms var(--ease); }
+  .top nav a:hover { color: var(--text); }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  @media (max-width: 860px) { .top nav { display: none; } .top-in { justify-content: space-between; } }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px; align-items: center; padding-top: 80px; padding-bottom: 96px; }
+  .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; font-weight: 500; max-width: 19ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 36rem; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 40px 0 0; border-top: 1px solid var(--line); }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; }
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 48px; padding-bottom: 64px; }
+    h1 { font-size: 38px; }
+  }
+  @media (max-width: 420px) { h1 { font-size: 34px; } .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .install-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .routes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .route h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .route p { color: var(--text-2); font-size: 15px; margin: 12px 0 0; }
+  .step { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--line-strong); display: inline-grid; place-items: center; font-size: 12px; color: var(--accent-ink); }
+  .note { font-size: 15px; color: var(--text-2); background: var(--card); border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: 8px; padding: 16px 20px; margin: 0; }
+  .note strong { color: var(--text); font-weight: 500; }
+  @media (max-width: 960px) { .install-grid { grid-template-columns: minmax(0, 1fr); } }
+
+  .route-line { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+  .station { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; position: relative; padding-bottom: 32px; }
+  .station::before { content: ''; position: absolute; left: 27px; top: 28px; bottom: 0; width: 1px; background: var(--line-strong); }
+  .stamp { font-size: 12px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--accent-ink); position: relative; }
+  .station h3 { font-size: 17px; line-height: 28px; }
+  .station h3 code { background: none; border: 0; padding: 0; font-size: 16px; font-weight: 500; }
+  .station-body > p { color: var(--text-2); font-size: 15px; margin: 4px 0 10px; }
+  .io { margin: 0; display: grid; gap: 4px; font-size: 13px; }
+  .io div { display: grid; grid-template-columns: 56px 1fr; gap: 8px; }
+  .io dt { color: var(--muted); }
+  .io dd { margin: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+  .wide-shot { max-width: 640px; margin: 32px 0 0 72px; }
+  @media (max-width: 860px) {
+    .route-line { grid-template-columns: minmax(0, 1fr); }
+    .station { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; }
+    .station::before { left: 23px; }
+    .wide-shot { margin-left: 0; }
+  }
+
+  .parity-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .calc h3 { font-size: 20px; margin-bottom: 8px; }
+  .small { font-size: 14px; }
+  .table-scroll { overflow-x: auto; margin: 16px 0 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td:first-child { white-space: normal; min-width: 160px; }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.out td { color: var(--muted); }
+  tfoot td { font-weight: 500; border-bottom: 0; }
+  .result { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .result div { display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 13px; }
+  .result-num { font-size: 24px; line-height: 1.1; font-weight: 500; color: var(--text); }
+  .result-num.ink { color: var(--accent-ink); font-size: 18px; line-height: 1.5; }
+  @media (max-width: 960px) { .parity-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .result { grid-template-columns: minmax(0, 1fr); } }
+
+  .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tool { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; }
+  .tool-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tool-file { font-size: 13px; background: none !important; border: 0 !important; padding: 0 !important; font-weight: 500; }
+  .tool p { color: var(--text-2); font-size: 14.5px; }
+  .tool .gate { margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--text); }
+  .cmds { margin-top: 40px; }
+  .cmds h3 { font-size: 18px; margin-bottom: 12px; }
+  @media (max-width: 960px) { .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .tools { grid-template-columns: minmax(0, 1fr); } }
+
+  .rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .rule-col h3 { font-size: 17px; padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); margin-bottom: 4px; }
+  .rule-col ul { list-style: none; margin: 0; padding: 0; }
+  .rule-col li { font-size: 15px; color: var(--text-2); padding: 12px 0; border-bottom: 1px solid var(--line); }
+  @media (max-width: 960px) { .rules { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+
+  .limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; }
+  .limit p { color: var(--text-2); font-size: 15px; margin: 8px 0 0; }
+  .stamp-sm { font-size: 12px; color: var(--accent-ink); }
+  @media (max-width: 960px) { .limits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .limits { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+
+  .src-list { list-style: none; margin: 0; padding: 0; }
+  .src-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .src-list a { color: var(--accent-ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
+  @media (max-width: 700px) { .src-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+  .foot { border-top: 1px solid var(--line); padding: 48px 0 64px; background: var(--raised); }
+  .foot-in p { font-size: 14px; color: var(--text-2); max-width: 52rem; }
+  .foot-in strong { color: var(--text); font-weight: 500; }
+</style>
