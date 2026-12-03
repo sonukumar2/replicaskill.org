@@ -1,0 +1,16 @@
+---
+import { SITE } from '../config';
+const { checked = SITE.checked } = Astro.props;
+---
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <p><strong>replicaskill.org</strong> is an independent educational site. It is not the official website of the Replica skill and has no relation to Jake Schincariol, opusjake.ai, Anthropic or the GitHub repository. Names are used only to identify the project being described. The skill pack is MIT licensed by its author.</p>
+      <p class="muted small mono">Last checked {checked}</p>
+    </div>
+  </footer>
+
+<style>
+  .foot { border-top: 1px solid var(--line); padding: 48px 0 64px; background: var(--raised); }
+  .foot-in p { font-size: 14px; color: var(--text-2); max-width: 52rem; }
+  .foot-in strong { color: var(--text); font-weight: 500; }
+</style>

@@ -1,6 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
 import { SITE } from '../config';
 import repoShot from '../assets/shots/github-repo.jpg';
 import installShot from '../assets/shots/readme-install.jpg';
@@ -13,15 +15,15 @@ const description =
 
 const skills = [
   { cmd: 'replica-recon', job: 'Maps the target app from public pages, store listings, screenshots and your own account', reads: 'the app URL', writes: ['recon.md', 'features.csv', 'screens/'] },
-  { cmd: 'replica-architect', job: 'Picks the stack, writes the SQL schema and access rules, lists routes by flow, orders the build', reads: 'recon.md, features.csv', writes: ['architecture.md'] },
+  { cmd: 'replica-architect', job: 'Picks the stack, writes the SQL schema and access rules, lists routes by flow, orders the build', reads: 'recon.md, features.csv', writes: ['architecture.md', 'schema.sql (or the first migration)'] },
   { cmd: 'replica-design', job: 'Measures the screenshots into colour roles, type scale, spacing and component specs', reads: 'recon.md, screens/', writes: ['design/tokens.json', 'tokens.css', 'components.md'], tool: 'contrast.py' },
-  { cmd: 'replica-build', job: 'App shell, then the core flow end to end, then every screen with all its states', reads: 'recon, architecture, design/', writes: ['features.csv (clone column)', 'build-log.md'] },
+  { cmd: 'replica-build', job: 'App shell, then the core flow end to end, then every screen with all its states', reads: 'recon, architecture, design/', writes: ['features.csv (clone column)', 'build-log.md', 'clone-screens/'] },
   { cmd: 'replica-backend', job: 'Auth, migrations, row access rules, Stripe in test mode, email, jobs, official APIs only', reads: 'architecture.md', writes: ['backend.md', '.env.example'] },
   { cmd: 'replica-test', job: 'A numbered test plan per flow, Playwright specs, bug reports ranked S1 to S4', reads: 'flows in recon.md', writes: ['test-plan.md', 'bugs.md', 'e2e/'] },
   { cmd: 'replica-diff', job: 'Weighted feature parity score plus a colour-blind layout diff of screenshots', reads: 'features.csv, screenshots', writes: ['parity.md', 'diffs/'], tool: 'parity.py, imgdiff.py' },
-  { cmd: 'replica-entrepreneur', job: 'Ranks what real reviewers complain about, with a link for every quote, into a fix plan and an angle', reads: 'reviews.csv you collect', writes: ['feedback.md', 'fixes.md'], tool: 'reviews.py' },
+  { cmd: 'replica-entrepreneur', job: 'Ranks what real reviewers complain about, with a link for every quote, into a fix plan and an angle', reads: 'public reviews, features.csv', writes: ['reviews.csv', 'feedback.md', 'fixes.md', 'features.csv (new rows)'], tool: 'reviews.py' },
   { cmd: 'replica-brand', job: 'Name shortlist with checks to run, new palette, logo brief, voice, then a leftovers sweep', reads: 'fixes.md', writes: ['brand.md', 'brand.json'], tool: 'sweep.py' },
-  { cmd: 'replica-launch', job: 'Landing page around the angle, pricing against the public page, a linted store listing', reads: 'fixes.md, brand.*', writes: ['launch/landing.md', 'pricing.md', 'listing.json'], tool: 'listing.py' },
+  { cmd: 'replica-launch', job: 'Landing page around the angle, pricing against the public page, a linted store listing', reads: 'fixes.md, brand.*', writes: ['launch/landing.md', 'pricing.md', 'listing.json', 'launch-plan.md'], tool: 'listing.py' },
   { cmd: 'replica-deploy', job: 'Preflight gate, production env, DNS records, monitoring. Ships only after your go', reads: 'everything in replica/', writes: ['deploy.md'] },
 ];
 
@@ -46,30 +48,11 @@ const parityRows = [
 ];
 
 const icon = {
-  gh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
 };
 ---
 <Base title={title} description={description}>
-  <div class="notice">
-    <div class="wrap notice-in">
-      <span>Independent, unofficial guide for educational use. Not affiliated with Jake Schincariol, opusjake.ai, Anthropic or the replica-skill repository.</span>
-    </div>
-  </div>
-
-  <header class="top">
-    <div class="wrap top-in">
-      <a href="/" class="logo"><span class="logo-mark" aria-hidden="true">R</span>replicaskill<span class="muted">.org</span></a>
-      <nav aria-label="Sections">
-        <a href="#install">Install</a>
-        <a href="#pipeline">The 11 skills</a>
-        <a href="#parity">Parity math</a>
-        <a href="#tools">Tools</a>
-        <a href="#rules">Rules</a>
-      </nav>
-      <a class="btn btn-secondary btn-sm" href={SITE.repo} rel="noopener"><Fragment set:html={icon.gh} />Source</a>
-    </div>
-  </header>
+  <Header />
 
   <main>
     <div class="hero wrap">
@@ -82,7 +65,7 @@ const icon = {
           what each step produces, and where the limits are, from reading every <code>SKILL.md</code> and script.
         </p>
         <div class="cta">
-          <a class="btn btn-primary" href="#install">Install it<Fragment set:html={icon.arrow} /></a>
+          <a class="btn btn-primary" href="/install/">Install it<Fragment set:html={icon.arrow} /></a>
           <a class="btn btn-secondary" href="#pipeline">See the 11 steps</a>
         </div>
         <dl class="facts">
@@ -123,6 +106,7 @@ const icon = {
             <article class="route">
               <h3><span class="mono step">B</span>Copy the folders, global</h3>
               <pre><code>git clone https://github.com/Jakeschincariol/replica-skill.git
+mkdir -p ~/.claude/skills
 cp -r replica-skill/replica-* ~/.claude/skills/</code></pre>
               <p>Commands are plain: <code>/replica-recon</code>. For one project only, copy into that repo's <code>.claude/skills/</code> instead.</p>
             </article>
@@ -137,7 +121,7 @@ cp -r replica-skill/replica-* ~/.claude/skills/</code></pre>
               <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">replica-skill / README.md · Install</span></div>
               <Image src={installShot} alt="The Install section of the replica-skill README with the paste, plugin and clone commands" widths={[452, 904]} sizes="(max-width: 960px) 100vw, 452px" />
             </div>
-            <figcaption>The README's own install section. The commands on the left are copied from it unchanged.</figcaption>
+            <figcaption>The README's own install section. The commands on the left are copied from it, plus one <span class="mono">mkdir</span> line: without it the copy fails on a machine that has no skills folder yet. <a href="/install/">See the tested install guide</a>.</figcaption>
           </figure>
         </div>
       </div>
@@ -149,7 +133,7 @@ cp -r replica-skill/replica-* ~/.claude/skills/</code></pre>
           <span class="sheet">02 / Pipeline</span>
           <div>
             <h2>Eleven skills, run in order, each reading the last one's files</h2>
-            <p>Everything lands in <code>replica/</code> inside your project. Any skill can run on its own, but most stop and ask for the earlier file if it is missing.</p>
+            <p>Everything lands in <code>replica/</code> inside your project. Any skill can run on its own, but the later ones expect the earlier files. <code>/replica-architect</code>, for example, stops if there is no recon map.</p>
           </div>
         </div>
         <ol class="route-line">
@@ -344,28 +328,10 @@ python3 -m unittest discover -s tests -v</code></pre>
     </section>
   </main>
 
-  <footer class="foot">
-    <div class="wrap foot-in">
-      <p><strong>replicaskill.org</strong> is an independent educational site. It is not the official website of the Replica skill and has no relation to Jake Schincariol, opusjake.ai, Anthropic or the GitHub repository. Names are used only to identify the project being described. The skill pack is MIT licensed by its author.</p>
-      <p class="muted small mono">Last checked {SITE.checked}</p>
-    </div>
-  </footer>
+  <Footer />
 </Base>
 
 <style>
-  .notice { background: var(--raised); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
-  .notice-in { padding-top: 8px; padding-bottom: 8px; }
-
-  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: saturate(1.2) blur(8px); border-bottom: 1px solid var(--line); }
-  .top-in { display: flex; align-items: center; gap: 32px; height: 60px; }
-  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; font-size: 17px; text-decoration: none; }
-  .logo-mark { width: 24px; height: 24px; border-radius: 6px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
-  .top nav { display: flex; gap: 24px; margin-left: auto; font-size: 14px; }
-  .top nav a { text-decoration: none; color: var(--text-2); transition: color 150ms var(--ease); }
-  .top nav a:hover { color: var(--text); }
-  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
-  @media (max-width: 860px) { .top nav { display: none; } .top-in { justify-content: space-between; } }
-
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px; align-items: center; padding-top: 80px; padding-bottom: 96px; }
   .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
   h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; font-weight: 500; max-width: 19ch; }
@@ -455,7 +421,4 @@ python3 -m unittest discover -s tests -v</code></pre>
   .src-list a { color: var(--accent-ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
   @media (max-width: 700px) { .src-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 
-  .foot { border-top: 1px solid var(--line); padding: 48px 0 64px; background: var(--raised); }
-  .foot-in p { font-size: 14px; color: var(--text-2); max-width: 52rem; }
-  .foot-in strong { color: var(--text); font-weight: 500; }
 </style>

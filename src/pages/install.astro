@@ -1,0 +1,209 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import pluginShot from '../assets/shots/install-plugin-install.png';
+import detailsShot from '../assets/shots/install-plugin-details.png';
+import copyShot from '../assets/shots/install-copy-error.png';
+import bothShot from '../assets/shots/install-both-installed.png';
+import nestedShot from '../assets/shots/install-nested-clone.png';
+import removeShot from '../assets/shots/install-project-uninstall.png';
+
+const title = 'How to install Replica skill in Claude Code, tested';
+const description =
+  'Replica skill installed for real on macOS with Claude Code 2.1.334: the plugin and folder routes, the copy command that fails on a fresh machine, token cost, how to verify, and what uninstall leaves behind.';
+const checked = '3 Dec 2026';
+const check = `claude -p hi --output-format stream-json --verbose </dev/null |
+  head -1 | grep -oE '"replica-[^"]*"' | sort -u`;
+const widths = [875, 1750];
+const sizes = '(max-width: 960px) 100vw, 875px';
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Install notes · run on {checked}</p>
+      <h1>How to install Replica skill in Claude Code</h1>
+      <p class="lede">
+        I installed it each way below in an empty home folder and kept the output. Two things went wrong that the
+        README does not mention: its copy command fails on a fresh machine, and cloning the whole repo into your
+        skills folder says "loaded" but gives you no skills.
+      </p>
+      <dl class="facts">
+        <div><dt>Claude Code</dt><dd class="mono">2.1.334</dd></div>
+        <div><dt>System</dt><dd class="mono">macOS</dd></div>
+        <div><dt>Replica skill</dt><dd class="mono">1.0.0 · 77c9436</dd></div>
+        <div><dt>Copied size</dt><dd class="mono">188 KB</dd></div>
+      </dl>
+    </div>
+
+    <section>
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / Choose</span><div>
+          <h2>Pick one route, not both</h2>
+        </div></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th></th><th>Plugin</th><th>Copied folders</th></tr></thead>
+          <tbody>
+            <tr><td>Command name</td><td><code>/replica-skill:replica-recon</code></td><td><code>/replica-recon</code></td></tr>
+            <tr><td>Update</td><td><code>claude plugin update</code></td><td>Pull and copy again</td></tr>
+            <tr><td>Remove</td><td>One command, plus a leftover cache folder</td><td>Delete 11 folders</td></tr>
+            <tr><td>Tools land in</td><td><code>~/.claude/plugins/cache/replica-skill/<wbr />replica-skill/1.0.0/</code></td><td><code>~/.claude/skills/</code></td></tr>
+            <tr><td>Choose it if</td><td>You want updates and a clean off switch</td><td>You want short names or plan to edit the skills</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="plugin">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / Plugin</span><div>
+          <h2>Install it as a plugin</h2>
+          <p>Run these in your terminal. Inside a Claude Code session, the README's versions are the same commands starting with <code>/plugin</code>.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>claude plugin marketplace add Jakeschincariol/replica-skill
+claude plugin install replica-skill@replica-skill</code></pre>
+          <figure>
+            <div class="frame shot"><Image src={pluginShot} widths={widths} sizes={sizes} alt="Terminal output: marketplace replica-skill added, then plugin replica-skill installed with scope user. Arrows point at the two success lines." /></div>
+            <figcaption>Both success lines need to appear. Without an SSH key for GitHub, it switched to HTTPS by itself.</figcaption>
+          </figure>
+          <p>Adding the marketplace is the slow part, because it clones the repo. It took 20 to 33 seconds on my connection. The install itself took about a second.</p>
+          <p>Skipping the first command gives this error. Its advice to run an update is misleading here: the marketplace was never added.</p>
+          <pre><code>Plugin "replica-skill" not found in marketplace "replica-skill". Your local copy
+may be out of date — try `claude plugin marketplace update replica-skill`.</code></pre>
+          <h3>What you just added</h3>
+          <pre><code>claude plugin details replica-skill</code></pre>
+          <figure>
+            <div class="frame shot"><Image src={detailsShot} widths={widths} sizes={sizes} loading="lazy" alt="Output of claude plugin details replica-skill: 11 skills, 0 hooks, 0 MCP servers, about 1,386 tokens always on. Arrows point at Hooks (0) and the always-on token line." /></div>
+            <figcaption>Eleven skills, no hooks and no MCP servers, so the plugin registers nothing that runs by itself on an event.</figcaption>
+          </figure>
+          <p>The always-on cost is about <strong>1,386 tokens in every session</strong>, including ones that have nothing to do with cloning an app. Each skill you call adds roughly 690 to 1,200 more. These are Claude Code's own estimates.</p>
+          <h3>Keep it to one project</h3>
+          <p>To avoid that cost elsewhere, install from inside the project:</p>
+          <pre><code>claude plugin install replica-skill@replica-skill --scope project</code></pre>
+          <p>All 11 commands showed up in that folder and none in the folder next to it. The setting is written to <code>.claude/settings.json</code>, which your team gets if you commit it.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="copy">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Copy</span><div>
+          <h2>Or copy the folders, with one extra line</h2>
+          <p>The README goes straight to <code>cp</code>. If you have never added a skill, <code>~/.claude/skills</code> does not exist and the copy fails.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>git clone https://github.com/Jakeschincariol/replica-skill.git
+mkdir -p ~/.claude/skills
+cp -r replica-skill/replica-* ~/.claude/skills/</code></pre>
+          <figure>
+            <div class="frame shot"><Image src={copyShot} widths={widths} sizes={sizes} loading="lazy" alt="Terminal: cp fails with Not a directory, mkdir creates the skills folder, the second cp works and ls shows 11 replica folders. An arrow points at the error." /></div>
+            <figcaption>Run from the home folder, so the paths are relative. The wording of the error is from macOS and will differ on Linux.</figcaption>
+          </figure>
+          <p>For one project only, do the same into that project's <code>.claude/skills/</code>. I got 11 commands inside the project and none outside it.</p>
+          <h3>Do not clone the repo into the skills folder</h3>
+          <p>This looks like a shortcut. Claude Code treats the folder as a plugin and reports it as loaded, with zero skills.</p>
+          <figure>
+            <div class="frame shot"><Image src={nestedShot} widths={widths} sizes={sizes} loading="lazy" alt="claude plugin list shows replica-skill@skills-dir with status loaded, then claude plugin details shows Skills (0). Arrows point at both lines." /></div>
+            <figcaption>"Loaded" at the top, "Skills (0)" below. The fix is to delete <span class="mono">~/.claude/skills/replica-skill</span> and copy the eleven <span class="mono">replica-*</span> folders from inside the repo.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="verify">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Verify</span><div>
+          <h2>Check what Claude Code registered</h2>
+          <p>The simple way is to start a new session and type <code>/replica</code>. To get a list you can read or save, use this.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{check}</code></pre>
+          <p>If you are logged in, this sends the word "hi" to the model and uses a little of your quota. I ran it logged out, and the list still printed.</p>
+          <figure>
+            <div class="frame shot"><Image src={bothShot} widths={widths} sizes={sizes} loading="lazy" alt="List of registered names with both installs present: replica-recon from the copied folders and replica-skill:replica-architect from the plugin. Arrows point at one of each." /></div>
+            <figcaption>What happens with both routes installed. Every skill is listed twice, once plain and once with the <span class="mono">replica-skill:</span> prefix.</figcaption>
+          </figure>
+          <p>You want one set of 11. If you see both, remove one. The bare <code>replica-skill</code> and <code>replica-skill@replica-skill</code> lines are the plugin's own name, not commands.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="remove">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Pin, remove</span><div>
+          <h2>Pin a version, or take it out again</h2>
+        </div></div>
+        <div class="col">
+          <h3>Pin to the commit you read</h3>
+          <pre><code>claude plugin marketplace add Jakeschincariol/replica-skill@77c9436fb3d18c3d58169efb8caf4fe906b0dc51</code></pre>
+          <p>This worked in 53 seconds on the second try. The first try sat at "Adding marketplace…" for about five minutes until I stopped it. My connection was slow at the time, so I can't say whether pinning caused it.</p>
+          <h3>Uninstall the plugin</h3>
+          <pre><code>claude plugin uninstall replica-skill@replica-skill
+claude plugin marketplace remove replica-skill</code></pre>
+          <p>If you installed it for one project, the plain uninstall is refused. Add the scope:</p>
+          <figure>
+            <div class="frame shot"><Image src={removeShot} widths={widths} sizes={sizes} loading="lazy" alt="Plain uninstall fails because the plugin is enabled at project scope; the same command with --scope project succeeds. An arrow points at the working command." /></div>
+            <figcaption>The error suggests disabling it for yourself. To remove it for the project, use <span class="mono">--scope project</span>.</figcaption>
+          </figure>
+          <p>After both commands the skills were gone from Claude Code, but a copy of the files was still in <code>~/.claude/plugins/cache/replica-skill</code>.</p>
+          <h3>Remove copied folders</h3>
+          <p>This deletes anything in your skills folder that starts with <code>replica-</code>, so look at the list first.</p>
+          <pre><code>ls -d ~/.claude/skills/replica-*
+rm -r ~/.claude/skills/replica-*</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>Each command ran in a real bash shell with a fresh home folder and no Claude login. The first timing run used a separate, empty Claude config instead. The screenshots are of that terminal (xterm.js in Chrome). Only the arrows were added, and empty rows at the bottom were cropped.</li>
+          <li>I used the <code>claude plugin</code> commands. I did not test the <code>/plugin</code> screens inside a session, or the README's "paste the link and say install skill" route.</li>
+          <li>This page covers installing. I have not run the skills or the Python tools for it.</li>
+          <li>Not tested on Linux or Windows.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col p strong { color: var(--text); font-weight: 500; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .shot { background: #0f0e0d; overflow-x: auto; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); max-width: 864px; margin-left: auto; }
+  table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); white-space: nowrap; }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  @media (max-width: 1100px) { .col, .table-scroll { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shot :global(img) { width: 680px; max-width: none; }
+  }
+</style>
