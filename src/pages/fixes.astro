@@ -1,0 +1,270 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import disabledShot from '../assets/shots/fixes-plugin-disabled.png';
+import movedShot from '../assets/shots/fixes-local-moved.png';
+import nestedShot from '../assets/shots/install-nested-clone.png';
+
+const title = 'Replica skill not working? Tested fixes for Claude Code';
+const description =
+  'Missing /replica commands, plugin errors, skills listed twice and Python tools that cannot find their files: each cause reproduced on Claude Code 2.1.334, with the fix that worked.';
+const checked = '4 Dec 2026';
+const status = `claude plugin list | grep -A5 "❯ replica" | grep -E "❯|Status|Error"`;
+const widths = [875, 1750];
+const sizes = '(max-width: 960px) 100vw, 875px';
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Fix notes · run on {checked}</p>
+      <h1>Replica skill not working: the fixes that worked</h1>
+      <p class="lede">
+        I broke a clean install on purpose, one way at a time, and kept the output. Most problems are one of three
+        things: the skills are not where Claude Code looks, the plugin is switched off, or a Python tool was run from
+        the wrong folder.
+      </p>
+      <dl class="facts">
+        <div><dt>Claude Code</dt><dd class="mono">2.1.334</dd></div>
+        <div><dt>System</dt><dd class="mono">macOS</dd></div>
+        <div><dt>Replica skill</dt><dd class="mono">1.0.0 · 77c9436</dd></div>
+        <div><dt>Python</dt><dd class="mono">3.9.6</dd></div>
+      </dl>
+    </div>
+
+    <section>
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / Find it</span><div>
+          <h2>Find your symptom</h2>
+        </div></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>What you see</th><th>Likely cause</th><th>Go to</th></tr></thead>
+          <tbody>
+            <tr><td>No <code>/replica</code> commands at all</td><td>Not installed where Claude Code looks, or switched off</td><td><a href="#missing">02</a></td></tr>
+            <tr><td><code>Status: ✘ disabled</code></td><td>The plugin was disabled</td><td><a href="#disabled">02</a></td></tr>
+            <tr><td><code>failed to load: cache-miss</code></td><td>The local folder it was installed from moved</td><td><a href="#moved">02</a></td></tr>
+            <tr><td>"loaded" but <code>Skills (0)</code></td><td>The whole repo was cloned into the skills folder</td><td><a href="#nested">02</a></td></tr>
+            <tr><td><code>not found in marketplace</code></td><td>Install ran before the marketplace was added</td><td><a href="#plugin">03</a></td></tr>
+            <tr><td>Adding the marketplace is slow or hangs</td><td>It clones the repo over the network</td><td><a href="#slow">03</a></td></tr>
+            <tr><td>Uninstall is refused</td><td>It was installed for one project</td><td><a href="#plugin">03</a></td></tr>
+            <tr><td>Every command listed twice</td><td>Both install routes at once</td><td><a href="#twice">04</a></td></tr>
+            <tr><td><code>can't open file '…/parity.py'</code></td><td>A tool was run from your project, not its own folder</td><td><a href="#tools">05</a></td></tr>
+            <tr><td>A tool exits with 1 or 2</td><td>1 is a finding, 2 is bad input</td><td><a href="#exit">05</a></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="missing">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / Missing</span><div>
+          <h2>No <code>/replica</code> commands</h2>
+          <p>Check these in order. Each cause from 3 to 6, on its own, left me with zero commands.</p>
+        </div></div>
+        <div class="col">
+          <h3>1. Start a new session</h3>
+          <p>Every check on this page started a new Claude Code process, and that always picked up the change. For a plugin read from a local folder, Claude Code's own message says edits apply "at the next session start or /reload-plugins". I did not test whether an open session sees a fresh install.</p>
+
+          <h3>2. Ask Claude Code what it registered</h3>
+          <pre><code>{status}</code></pre>
+          <p>No output means the plugin is not installed. If you copied folders instead, list them:</p>
+          <pre><code>ls ~/.claude/skills .claude/skills</code></pre>
+          <p>The first is for you, the second for the project you are in. You want 11 <code>replica-</code> folders in one of them; "No such file or directory" means that place has none. A missing <code>~/.claude/skills</code> folder is the most common reason the copy failed; the <a href="/install/#copy">install guide</a> has the one-line fix.</p>
+
+          <h3 id="disabled">3. Switched off</h3>
+          <figure>
+            <div class="frame shot"><Image src={disabledShot} widths={widths} sizes={sizes} alt="claude plugin list shows replica-skill with Status: disabled. After claude plugin enable, the same check shows Status: enabled. An arrow points at disabled." /></div>
+            <figcaption>Disabled, then enabled. The filter hides the other lines of <span class="mono">claude plugin list</span>, which include your home folder path.</figcaption>
+          </figure>
+          <pre><code>claude plugin enable replica-skill@replica-skill</code></pre>
+          <p>Disabled, all 11 commands were gone. Enabled again, all 11 came back.</p>
+
+          <h3>4. Installed for a different project</h3>
+          <p>A project install only works inside that project. Subfolders are fine: with the skills copied into a project's <code>.claude/skills/</code>, all 11 showed up two folders deep, with and without git.</p>
+
+          <h3 id="moved">5. Installed from a folder that has since moved</h3>
+          <p>If you added the marketplace from a local clone (see <a href="#slow">03</a>), Claude Code keeps reading that folder. When I moved it, every command disappeared:</p>
+          <figure>
+            <div class="frame shot"><Image src={movedShot} widths={widths} sizes={sizes} loading="lazy" alt="claude plugin list shows Status: failed to load and Error: Marketplace replica-skill failed to load: cache-miss. Updating fails with Plugin replica-skill not found. An arrow points at the error." /></div>
+            <figcaption>The error names the marketplace, not the folder, so it is easy to miss what happened.</figcaption>
+          </figure>
+          <p>Moving the folder back brought all 11 back. If you deleted it, remove the marketplace, then add it and install again from GitHub. That also brought all 11 back.</p>
+          <pre><code>claude plugin marketplace remove replica-skill
+claude plugin marketplace add Jakeschincariol/replica-skill
+claude plugin install replica-skill@replica-skill</code></pre>
+
+          <h3 id="nested">6. The whole repo is inside the skills folder</h3>
+          <figure>
+            <div class="frame shot"><Image src={nestedShot} widths={widths} sizes={sizes} loading="lazy" alt="claude plugin list shows replica-skill@skills-dir with status loaded, then claude plugin details shows Skills (0). Arrows point at both lines." /></div>
+            <figcaption>Reported as loaded, with zero skills. From the install tests.</figcaption>
+          </figure>
+          <pre><code>rm -r ~/.claude/skills/replica-skill
+cp -r replica-skill/replica-* ~/.claude/skills/</code></pre>
+          <p>The second line runs from the folder you cloned into, as in the install guide.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="plugin">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Plugin</span><div>
+          <h2>Plugin command errors</h2>
+        </div></div>
+        <div class="col">
+          <h3>"not found in marketplace"</h3>
+          <pre><code>Plugin "replica-skill" not found in marketplace "replica-skill". Your local copy
+may be out of date — try `claude plugin marketplace update replica-skill`.</code></pre>
+          <p>The suggested update does not help when the marketplace was never added. Add it, then install:</p>
+          <pre><code>claude plugin marketplace add Jakeschincariol/replica-skill
+claude plugin install replica-skill@replica-skill</code></pre>
+
+          <h3 id="slow">Adding the marketplace is slow or hangs</h3>
+          <p>It clones the repo from GitHub, which took me 5 to 53 seconds, and once sat for five minutes until I stopped it. If your connection is the problem, clone it once and add the marketplace from that folder:</p>
+          <pre><code>git clone https://github.com/Jakeschincariol/replica-skill.git ~/replica-skill
+claude plugin marketplace add ~/replica-skill
+claude plugin install replica-skill@replica-skill</code></pre>
+          <p>Adding took 1 second and the install recorded the same commit, <code>77c9436</code>. Two catches: Claude Code reads that folder from then on, so do not move or delete it (<a href="#moved">see above</a>), and <code>claude plugin update</code> does nothing for it. Run <code>git pull</code> in the folder to update.</p>
+
+          <h3>Uninstall is refused</h3>
+          <pre><code>Plugin "replica-skill@replica-skill" is enabled at project scope
+(.claude/settings.json, shared with your team).</code></pre>
+          <p>Run it from that project with the scope added:</p>
+          <pre><code>claude plugin uninstall replica-skill@replica-skill --scope project</code></pre>
+
+          <h3>Uninstall says "not found in installed plugins"</h3>
+          <p>Removing the marketplace also uninstalls its plugins, so there is nothing left to uninstall. In both cases a copy of the files stayed in <code>~/.claude/plugins/cache/replica-skill</code>, and you can delete that folder.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="twice">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Twice</span><div>
+          <h2>Every command shows up twice</h2>
+        </div></div>
+        <div class="col">
+          <p>You have the plugin and copied folders. The plugin's commands start with <code>replica-skill:</code>, the copies do not. Keep one set. To keep the plugin:</p>
+          <pre><code>ls -d ~/.claude/skills/replica-*
+rm -r ~/.claude/skills/replica-*</code></pre>
+          <p>Look at the list before deleting. To keep the copies instead, uninstall the plugin and remove the marketplace.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Tools</span><div>
+          <h2>The Python tools cannot find their files</h2>
+          <p>The skills write commands like <code>python3 parity.py replica/features.csv</code>. That only works from inside the skill's own folder. From your project, it fails:</p>
+        </div></div>
+        <div class="col">
+          <pre><code>$ cd ~/myapp
+$ python3 parity.py replica/features.csv
+python3: can't open file '~/myapp/parity.py': [Errno 2] No such file or directory</code></pre>
+          <p>Real output, with the Python path and home folder shortened. Keep <code>replica/features.csv</code> relative, because it is in your project, and give the tool its full path:</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Installed as</th><th>Tools are in</th></tr></thead>
+            <tbody>
+              <tr><td>Copied, for you</td><td><code>~/.claude/skills/replica-diff/parity.py</code></td></tr>
+              <tr><td>Copied, one project</td><td><code>.claude/skills/replica-diff/parity.py</code></td></tr>
+              <tr><td>Plugin</td><td><code>~/.claude/plugins/cache/replica-skill/<wbr />replica-skill/1.0.0/replica-diff/parity.py</code></td></tr>
+            </tbody>
+          </table></div>
+          <pre><code>python3 ~/.claude/skills/replica-diff/parity.py replica/features.csv</code></pre>
+          <p>The deploy skill's note on paths only mentions <code>~/.claude/skills/</code>. With the plugin, use the cache path. If Claude hits this error while running a skill, tell it where the tools are.</p>
+
+          <h3>Python version</h3>
+          <p>The README asks for Python 3.8 or newer with nothing to install. I checked: all six tools import only the standard library, and all six parse as Python 3.8. Check yours with <code class="nowrap">python3 --version</code>.</p>
+
+          <h3 id="exit">What exit 1 and exit 2 mean</h3>
+          <p>From each tool's code. An exit of 1 is often the tool doing its job.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Exit</th><th>Meaning</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>Clean</td><td>The sweep found nothing of the original</td></tr>
+              <tr><td>1</td><td>The check found something</td><td><code>sweep.py</code> found a leftover name, <code>contrast.py</code> a pair below AA, <code>listing.py</code> an error, or a score was below <code>--fail-under</code></td></tr>
+              <tr><td>2</td><td>It could not read its input</td><td>A missing file, broken JSON or CSV, or a missing column</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>Exit 2 messages worth knowing</h3>
+          <ul class="list">
+            <li><strong><code>imgdiff.py</code>: "is not a PNG".</strong> It reads PNG only, so a JPG screenshot fails. For "is interlaced", the tool prints the fix itself: <code>sips -s format png in.png --out out.png</code> on a Mac.</li>
+            <li><strong><code>parity.py</code>: "has no 'clone' column".</strong> It needs <code>feature</code>, <code>priority</code> and <code>clone</code> columns. Start from the skill's own <code>features.csv</code>.</li>
+            <li><strong><code>reviews.py</code>: "no usable rows".</strong> Every row needs a link starting with http and the review text. Rows without a link are dropped on purpose.</li>
+            <li><strong><code>sweep.py</code>: "nothing to look for".</strong> Pass <code>--avoid</code> with the original app's name, or <code>--config replica/brand.json</code>.</li>
+          </ul>
+          <p>One silent case: <code>listing.py</code> checks for the original's name only if you pass <code>--avoid</code> or the listing has an <code>avoid</code> list. With neither, that check has nothing to look for and does not warn you.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="order">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Order</span><div>
+          <h2>A skill cannot find an earlier file</h2>
+        </div></div>
+        <div class="col">
+          <p>The skills pass work along in a <code>replica/</code> folder in your project, starting with <code>replica/recon.md</code> and <code>replica/features.csv</code> from <code>/replica-recon</code>. Only <code>/replica-architect</code> has a written rule to stop without them. The others list what they read, so run them in the README's order, from your project's top folder.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">07 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>Every failure in sections 02 to 04, and the <code>can't open file</code> error, was caused on purpose in a real bash shell with a fresh home folder and no Claude login. The fixes in 02 to 04 were run the same way. The result was checked with <code>claude plugin list</code> and the command list Claude Code reports at startup.</li>
+          <li>The two new screenshots are of that terminal (xterm.js in Chrome). Only the arrows were added, and empty rows at the bottom were cropped. The third is from the install tests.</li>
+          <li>The exit codes, error messages and Python checks come from reading and parsing the tools' code. I did not run the tools or the skills.</li>
+          <li>Not tested: the <code>/plugin</code> screens inside a session, whether an open session picks up a new install, Linux and Windows.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  h2 code { font-size: 0.85em; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col p strong { color: var(--text); font-weight: 500; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .shot { background: #0f0e0d; overflow-x: auto; }
+  .nowrap { white-space: nowrap; }
+  .list { padding-left: 20px; }
+  .list li { color: var(--text-2); margin-bottom: 12px; max-width: 42rem; }
+  .list strong { color: var(--text); font-weight: 500; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); max-width: 864px; margin-left: auto; }
+  .col .table-scroll { margin-left: 0; }
+  table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  @media (max-width: 1100px) { .col, .table-scroll { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shot :global(img) { width: 680px; max-width: none; }
+  }
+</style>
