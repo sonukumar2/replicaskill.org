@@ -1,0 +1,234 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import detailsShot from '../assets/shots/install-plugin-details.png';
+
+const title = 'Is Replica skill safe and legal to use? What it can do, checked';
+const description =
+  'What installing Replica skill adds to Claude Code, what its six Python tools can read and write, which rules are code and which are instructions, and the legal lines it draws. Read from every file at 77c9436.';
+const checked = '5 Dec 2026';
+const widths = [875, 1750];
+const sizes = '(max-width: 960px) 100vw, 875px';
+const apple = 'https://developer.apple.com/app-store/review/guidelines/';
+const ftc = 'https://www.ftc.gov/news-events/news/press-releases/2024/08/federal-trade-commission-announces-final-rule-banning-fake-reviews-testimonials';
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Safety notes · read on {checked}</p>
+      <h1>Is Replica skill safe and legal to use?</h1>
+      <p class="lede">
+        The pack itself is low risk: eleven text files of instructions and six small Python tools that cannot reach
+        the network. What it asks Claude to do is another matter, and so is whether the app you build is legal. Here is
+        what I found in every file, and where the line is.
+      </p>
+      <dl class="facts">
+        <div><dt>Replica skill</dt><dd class="mono">1.0.0 · 77c9436</dd></div>
+        <div><dt>License</dt><dd class="mono">MIT</dd></div>
+        <div><dt>Hooks, MCP servers</dt><dd class="mono">0, 0</dd></div>
+        <div><dt>Network calls in tools</dt><dd class="mono">0</dd></div>
+      </dl>
+      <p class="note">I am not a lawyer, and this is not legal advice. The skill's own README says the same and tells you to talk to one before you sell.</p>
+    </div>
+
+    <section>
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / Short answer</span><div>
+          <h2>The short answer</h2>
+        </div></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Question</th><th>Answer</th><th>Section</th></tr></thead>
+          <tbody>
+            <tr><td>Does installing it run anything?</td><td>No. It adds 11 skills and nothing that runs on its own.</td><td><a href="#install">02</a></td></tr>
+            <tr><td>Can its tools reach the internet?</td><td>No. They use only Python's standard library, with no network or shell calls.</td><td><a href="#tools">03</a></td></tr>
+            <tr><td>Can it act without asking me?</td><td>No more than Claude Code already can. No skill pre-approves a tool.</td><td><a href="#install">02</a></td></tr>
+            <tr><td>Does it install other software?</td><td>The test and deploy steps ask Claude to run <code>npm</code> and <code>npx</code>, which download packages.</td><td><a href="#reach">04</a></td></tr>
+            <tr><td>Can I use and sell what I build?</td><td>The pack is MIT. Your clone's legality depends on what you copy, and on the terms, trademarks and store rules involved.</td><td><a href="#legal">05</a></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / Install</span><div>
+          <h2>What installing it adds</h2>
+        </div></div>
+        <div class="col">
+          <figure>
+            <div class="frame shot"><Image src={detailsShot} widths={widths} sizes={sizes} alt="Output of claude plugin details replica-skill: 11 skills, 0 hooks, 0 MCP servers, about 1,386 tokens always on. Arrows point at Hooks (0) and the always-on token line." /></div>
+            <figcaption>Claude Code's own inventory of the plugin, from the <a href="/install/">install tests</a>.</figcaption>
+          </figure>
+          <p><strong>No hooks and no MCP servers.</strong> Nothing in the pack runs when you start Claude Code, edit a file or call a tool. A skill only does something when you call it, or when Claude decides your request matches its description.</p>
+          <p><strong>No pre-approved tools.</strong> All 11 <code>SKILL.md</code> files set only a name and a description. None sets <code>allowed-tools</code>, the field that lets a skill use tools without asking. So Claude Code's normal permission prompts apply while a skill runs.</p>
+          <p><strong>No executable files.</strong> Besides the skills and tools, the repo holds templates, tests and two small JSON files that describe the plugin.</p>
+          <p>The real cost is context: about 1,386 tokens in every session. Install it <a href="/install/#plugin">for one project</a> to avoid that elsewhere.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Tools</span><div>
+          <h2>What the six Python tools can touch</h2>
+          <p>I read every line and searched for shell, network and delete calls. There are none.</p>
+        </div></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Tool</th><th>Reads</th><th>Writes</th></tr></thead>
+          <tbody>
+            <tr><td><code>parity.py</code></td><td>Your feature CSV, plus any <code>imgdiff</code> JSON you pass</td><td>Nothing. Prints only</td></tr>
+            <tr><td><code>imgdiff.py</code></td><td>Two PNG files</td><td>A diff PNG, only with <code>--out</code></td></tr>
+            <tr><td><code>reviews.py</code></td><td>Your reviews CSV and a themes file</td><td>A Markdown report, only with <code>--out</code></td></tr>
+            <tr><td><code>contrast.py</code></td><td>A tokens JSON, or two colours</td><td>Nothing</td></tr>
+            <tr><td><code>sweep.py</code></td><td>Every text file under the folder you give it, skipping <code>.git</code>, <code>node_modules</code> and build output</td><td>Nothing</td></tr>
+            <tr><td><code>listing.py</code></td><td>A store listing JSON</td><td>Nothing</td></tr>
+          </tbody>
+        </table></div>
+        <div class="col after">
+          <p>Imports are limited to modules like <code>json</code>, <code>csv</code>, <code>re</code> and <code>zlib</code>. Nothing is installed with pip. The README's "None touch the network" holds up.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="reach">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Reach</span><div>
+          <h2>What the skills ask Claude to do</h2>
+          <p>This is where the real reach is. A skill is instructions, so these become things Claude tries to do in your session, each subject to your permission settings.</p>
+        </div></div>
+        <div class="col">
+          <h3>Commands that download or publish</h3>
+          <ul class="list">
+            <li><code>/replica-test</code>: <code>npm i -D @playwright/test</code> and <code>npx playwright install chromium</code>, which download a test library and a browser.</li>
+            <li><code>/replica-deploy</code>: <code>npx playwright test</code> and <code>npm run build</code>, then <code>eas build</code> and <code>eas submit</code> if you have a mobile app.</li>
+            <li><code>/replica-brand</code>: suggests <code>whois</code> for domain checks.</li>
+          </ul>
+          <p>Read each prompt before you approve it, as you would for any project.</p>
+
+          <h3>Web pages and accounts</h3>
+          <p><code>/replica-recon</code> and <code>/replica-entrepreneur</code> read public pages, store listings and reviews, and ask you to click through your own account. The rules say to read at human speed, never scrape, never log into someone else's account and never get past a paywall. Treat what Claude reads on those pages as untrusted text, since a page can contain instructions aimed at an AI.</p>
+
+          <h3>Money, keys and going live</h3>
+          <p>The backend and deploy skills say Claude never signs up for services, types a password or card number, or pastes a live key. You create the accounts and put keys in <code>.env.local</code>. Nothing goes live without your go.</p>
+
+          <h3>Which rules are code and which are instructions</h3>
+          <p>The README says "the skills enforce it". Most of those rules are written instructions for Claude, which a model can get wrong. Only a few are checked by code:</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Rule</th><th>How it is checked</th></tr></thead>
+            <tbody>
+              <tr><td>Nothing of the original's name, domain or colours left</td><td><code>sweep.py</code> exits 1 until clean</td></tr>
+              <tr><td>The original's name stays out of the store listing</td><td><code>listing.py</code>, if you give it the names</td></tr>
+              <tr><td>Every review quote has a link</td><td><code>reviews.py</code> drops rows without one</td></tr>
+              <tr><td>Public sources only, no scraping, no logins, no copied code or assets</td><td>Instructions only. You check.</td></tr>
+              <tr><td>No fake reviews, testimonials or numbers</td><td>Instructions only. You check.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="legal">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Legal</span><div>
+          <h2>Is it legal to use?</h2>
+        </div></div>
+        <div class="col">
+          <h3>The pack itself</h3>
+          <p>It is MIT licensed, copyright 2026 Jake Schincariol. You can use, change and sell it, including inside a paid product, as long as the copyright and license notice stay with copies of it. There is no warranty.</p>
+
+          <h3>What you build with it</h3>
+          <p>The pack draws the line here: rebuild what an app <strong>does</strong>, never what it <strong>owns</strong>. Features, flows and common UI patterns are on one side. Its code, logo, icons, illustrations, copy, licensed fonts and content are on the other. Whether your result is on the right side is up to you, and the risks below are what the skills point at.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Risk</th><th>What the skill says</th></tr></thead>
+            <tbody>
+              <tr><td>The app's terms of service</td><td>Some forbid using your account to build a competitor. <code>/replica-recon</code> says to check, and to use only public sources if so.</td></tr>
+              <tr><td>Copying code, assets or words</td><td><code>/replica-build</code> and <code>/replica-design</code>: write every line and label fresh, use open icons and fonts, never load anything from the original's site.</td></tr>
+              <tr><td>The original's look</td><td>Its brand colour plus its signature layout is what the skill calls trade dress. <code>/replica-brand</code> replaces both before launch.</td></tr>
+              <tr><td>Trademarks</td><td><code>/replica-brand</code> lists the searches to run, and says they are screening, not clearance. A trademark lawyer should search before you spend money on a name.</td></tr>
+              <tr><td>App Store review</td><td>Apple's <a href={apple} rel="noopener">guideline 4.1, Copycats</a>, covers apps that copy another app or change its name or UI only slightly. <code>/replica-launch</code> says to make your own fixes and brand visible in the listing.</td></tr>
+              <tr><td>Fake reviews</td><td>In the US, the FTC's <a href={ftc} rel="noopener">rule on consumer reviews and testimonials</a> (16 CFR Part 465, announced August 2024) bans fake and bought reviews and lets the FTC seek civil penalties. <code>/replica-entrepreneur</code> forbids inventing any.</td></tr>
+              <tr><td>Using reviewers' words</td><td>Research only. Never on your landing page or as testimonials.</td></tr>
+              <tr><td>Comparison pages</td><td>A factual "us vs them" page is, in the skill's words, a question for a lawyer in your country.</td></tr>
+            </tbody>
+          </table></div>
+          <p>Laws differ by country. The pack's checks name US, EU, Canadian and global trademark databases, the FTC and the two app stores, and little else. Some apps cannot be cloned at all in the way that matters: their catalogue, network, partner deals and licences are theirs, and <code>/replica-recon</code> marks those as out of scope.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="before">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Before</span><div>
+          <h2>Before you sell what you built</h2>
+        </div></div>
+        <ul class="col checklist">
+          <li>Read the terms of every account and API you used.</li>
+          <li>Search your code for anything copied, not only names: markup, SVGs, images and text.</li>
+          <li>Run <code>sweep.py</code> with the original's names, domains and colours until it reports clean.</li>
+          <li>Run the trademark searches <code>/replica-brand</code> lists, then have a lawyer check the name.</li>
+          <li>Remove any review, rating, user count or logo you cannot prove.</li>
+          <li>Talk to a lawyer before launch if there is money on the line.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">07 / Method</span><div>
+          <h2>How this was checked, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>Every file in the repo was read at commit <code>77c9436</code>, which was still the latest on {checked}. The tools were also searched for shell, network, delete and file-write calls, and their imports listed.</li>
+          <li>The plugin inventory is from a real install, described on the <a href="/install/">install page</a>.</li>
+          <li>The Apple and FTC points come from Apple's guidelines page and the FTC's announcement of the rule. Apple's wording is paraphrased here.</li>
+          <li>I did not run the skills, so I have not watched how closely Claude follows their rules in practice.</li>
+          <li>This page is not legal advice, and I am not a lawyer.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 20px; max-width: 42rem; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col p strong { color: var(--text); font-weight: 500; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .after { margin-top: 24px; }
+  .shot { background: #0f0e0d; overflow-x: auto; }
+  .list { padding-left: 20px; }
+  .list li { color: var(--text-2); margin-bottom: 12px; max-width: 42rem; }
+  .method, .checklist { padding: 0; list-style: none; }
+  .method li, .checklist li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .checklist li::before { content: '☐'; margin-right: 10px; color: var(--muted); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); max-width: 864px; margin-left: auto; }
+  .col .table-scroll { margin-left: 0; }
+  table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  @media (max-width: 1100px) { .col, .table-scroll { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shot :global(img) { width: 680px; max-width: none; }
+  }
+</style>

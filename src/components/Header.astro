@@ -14,6 +14,7 @@ const gh = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
       <nav aria-label="Sections">
         <a href="/install/">Install guide</a>
         <a href="/fixes/">Fixes</a>
+        <a href="/safety/">Safety</a>
         <a href="/#pipeline">The 11 skills</a>
         <a href="/#parity">Parity math</a>
         <a href="/#tools">Tools</a>
@@ -35,5 +36,6 @@ const gh = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
   .top nav a { text-decoration: none; color: var(--text-2); transition: color 150ms var(--ease); }
   .top nav a:hover { color: var(--text); }
   .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  @media (max-width: 1040px) { .top-in { gap: 24px; } .top nav { gap: 16px; } }
   @media (max-width: 860px) { .top nav { display: none; } .top-in { justify-content: space-between; } }
 </style>
