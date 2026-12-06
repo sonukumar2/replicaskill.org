@@ -1,0 +1,295 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const title = 'Replica parity score explained, with a calculator';
+const description =
+  'How replica-diff\'s parity.py turns features.csv into a score: weights, partial credit, what is left out, the 80/20 layout blend and the traps. Paste your CSV into a calculator that matches it exactly.';
+const checked = '6 Dec 2026';
+const example = `feature,area,priority,original,clone,notes
+Pick a time slot,booking page,must,yes,yes,
+Confirmation email,booking page,must,yes,partial,no calendar file yet
+Reschedule link,booking page,must,yes,no,
+Round-robin across a team,team,should,yes,no,
+Custom booking questions,booking page,should,yes,yes,
+Embed on a website,sharing,could,yes,no,
+Their partner marketplace,integrations,could,yes,skip,their network not ours
+SMS reminders,notifications,should,no,yes,ours: the top request in reviews
+`;
+const blank = 'feature,area,priority,original,clone,notes\n';
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Parity notes · checked {checked}</p>
+      <h1>The parity score, explained and calculated</h1>
+      <p class="lede">
+        <code>/replica-diff</code> gives your clone one number out of 100. It comes from <code>parity.py</code> and the
+        <code>features.csv</code> file the recon step writes. Here is exactly how it is worked out, a calculator that
+        gives the same answer, and the mistakes that quietly change it.
+      </p>
+      <dl class="facts">
+        <div><dt>Tool</dt><dd class="mono">replica-diff/parity.py</dd></div>
+        <div><dt>Replica skill</dt><dd class="mono">1.0.0 · 77c9436</dd></div>
+        <div><dt>Weights</dt><dd class="mono">3 · 2 · 1</dd></div>
+        <div><dt>With screenshots</dt><dd class="mono">80% + 20%</dd></div>
+      </dl>
+    </div>
+
+    <section>
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / Rules</span><div>
+          <h2>How each row counts</h2>
+          <p>Every row is a feature of the original app. The score is the weight you have earned, divided by the weight you could earn.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>score = 100 × sum(weight × credit) ÷ sum(weight)</code></pre>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Column</th><th>Values it accepts</th><th>What they do</th></tr></thead>
+            <tbody>
+              <tr><td><code>priority</code></td><td><code>must</code>, <code>should</code>, <code>could</code> or <code>P0</code>, <code>P1</code>, <code>P2</code></td><td>Weight 3, 2 or 1. Anything else counts as 1 and is flagged.</td></tr>
+              <tr><td><code>clone</code></td><td><code>yes</code> or <code>done</code></td><td>Full credit</td></tr>
+              <tr><td></td><td><code>partial</code></td><td>Half credit</td></tr>
+              <tr><td></td><td><code>no</code>, <code>todo</code> or empty</td><td>No credit</td></tr>
+              <tr><td></td><td><code>skip</code></td><td>Left out of the score and listed, with the reason from <code>notes</code></td></tr>
+              <tr><td><code>original</code></td><td><code>no</code>, <code>n</code> or <code>false</code></td><td>A feature you added. Left out of the score and listed as yours</td></tr>
+              <tr><td></td><td>anything else, or empty</td><td>A feature of the original, so it counts</td></tr>
+              <tr><td><code>area</code></td><td>any text</td><td>Groups rows for the per-area scores. Empty becomes "(no area)"</td></tr>
+            </tbody>
+          </table></div>
+          <p>Case and spaces around values do not matter. Rows with an empty <code>feature</code> are ignored, and so are extra columns. Only <code>feature</code>, <code>priority</code> and <code>clone</code> are required.</p>
+          <p>The score is rounded to one decimal the way Python rounds, which sends an exact half to the even digit: 12.25 becomes 12.2, not 12.3.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / Calculate</span><div>
+          <h2>Parity calculator</h2>
+          <p>Paste your <code>features.csv</code> or open the file. It is read in your browser and not sent anywhere. The output is what <code>parity.py</code> prints.</p>
+        </div></div>
+        <div class="calc">
+          <div class="inputs">
+            <div class="row-btns">
+              <button type="button" class="btn btn-secondary btn-sm" data-load="example">Repo test example</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-load="blank">Start empty</button>
+              <label class="btn btn-secondary btn-sm file">Open a CSV<input type="file" accept=".csv,text/csv,text/plain" id="file" /></label>
+            </div>
+            <label for="csv" class="lbl">features.csv</label>
+            <textarea id="csv" spellcheck="false" rows="12">{example}</textarea>
+            <label for="layout" class="lbl">Layout scores from <code>imgdiff.py</code>, optional</label>
+            <input id="layout" type="text" inputmode="decimal" placeholder="e.g. 91, 78.5" autocomplete="off" />
+            <p class="hint" id="layout-hint">Separate scores with commas. Each is one screen.</p>
+          </div>
+          <div class="outputs" aria-live="polite">
+            <div class="result">
+              <div><span class="result-num mono" id="o-overall">–</span><span class="muted" id="o-overall-label">parity</span></div>
+              <div><span class="result-num mono" id="o-musts">–</span><span class="muted">must-haves done</span></div>
+              <div><span class="result-num mono" id="o-verdict">–</span><span class="muted" id="o-verdict-label">&nbsp;</span></div>
+            </div>
+            <pre class="out" id="o-text"></pre>
+          </div>
+        </div>
+        <script is:inline type="application/json" id="presets" set:html={JSON.stringify({ example, blank })}></script>
+      </div>
+    </section>
+
+    <section id="moves">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Moves</span><div>
+          <h2>What moves the score</h2>
+        </div></div>
+        <div class="col">
+          <p>In the example above the score is <strong>46.4</strong>. Change one row at a time and it moves like this:</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Change</th><th class="num">Score</th><th class="num">Moves by</th></tr></thead>
+            <tbody>
+              <tr><td>Finish "Reschedule link", a must</td><td class="num mono">67.9</td><td class="num mono">+21.5</td></tr>
+              <tr><td>Finish "Embed on a website", a could</td><td class="num mono">53.6</td><td class="num mono">+7.2</td></tr>
+            </tbody>
+          </table></div>
+          <p>One must is worth three coulds, so finish musts first. That is the order <code>parity.py</code> lists missing features in: musts before shoulds before coulds, and unstarted before partial within each.</p>
+          <p><strong>Skipping is not free points.</strong> A <code>skip</code> row is taken out of both sides of the sum, which can raise the score, so the tool lists every skip with its reason. Keep skips for things you cannot rebuild, like a partner network or licensed content.</p>
+          <p><strong>Screenshots count for at most a fifth.</strong> With layout scores, the result is 80% of the feature score plus 20% of the average layout score. Every screen weighs the same, so one poor screen out of ten barely moves it.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="traps">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Traps</span><div>
+          <h2>Mistakes that change the number</h2>
+        </div></div>
+        <div class="col">
+          <h3>An unquoted comma stops the tool</h3>
+          <pre><code>Reschedule,booking,must,yes,no,needs email, and sms</code></pre>
+          <p>That row has seven values for six columns. Python's CSV reader keeps the extra one as a list, and <code>parity.py</code> then fails with <code>AttributeError: 'list' object has no attribute 'strip'</code>. It is a crash, not the friendly exit 2 the tool gives for other bad input. I reproduced it with Python's own <code>csv</code> module and the same line of code. Quote any value with a comma in it:</p>
+          <pre><code>Reschedule,booking,must,yes,no,"needs email, and sms"</code></pre>
+
+          <h3>A typo counts against you, and you are told</h3>
+          <p>A priority of <code>urgent</code> counts as could, and a clone of <code>maybe</code> counts as no. Both appear under "Fix in the matrix" at the end of the output. Try it in the calculator.</p>
+
+          <h3>An empty clone cell counts as no, and you are not told</h3>
+          <p>Empty is an accepted value, so no warning appears. A row you forgot to update looks the same as one you have not started.</p>
+
+          <h3>A "no" in original removes the row</h3>
+          <p>That column marks features the original does not have. Typing <code>no</code> there by mistake, when you meant the clone column, takes a real feature out of the score and lists it as yours.</p>
+
+          <h3>Not shippable is about must-haves, not the score</h3>
+          <p>A clone can score 90 and still be "Not shippable yet" if one must-have is missing.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="verdict">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Verdict</span><div>
+          <h2>Score versus shippable</h2>
+          <p><code>parity.py</code> only checks must-haves. The <code>/replica-diff</code> skill adds two more conditions for its verdict.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Verdict</th><th>Needs</th></tr></thead>
+            <tbody>
+              <tr><td>Not shippable</td><td>Any must-have missing, or any open S1 bug from <code>/replica-test</code></td></tr>
+              <tr><td>Shippable</td><td>All must-haves done, feature score 80 or more, no open S1 or S2 bug</td></tr>
+              <tr><td>Better than the original</td><td>Shippable, plus the fixes <code>/replica-entrepreneur</code> found</td></tr>
+            </tbody>
+          </table></div>
+          <p>The calculator's verdict uses the first two rows' score and must-have rules. It cannot see your bug list.</p>
+          <p>To fail a build below a score, use <code>--fail-under</code>. It exits 1 when the overall score is lower:</p>
+          <pre><code>python3 parity.py replica/features.csv --fail-under 80</code></pre>
+          <p>Run it with the tool's full path, as the <a href="/fixes/#tools">fixes page</a> explains.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Method</span><div>
+          <h2>How the calculator was checked</h2>
+        </div></div>
+        <ul class="col method">
+          <li>The calculator is a line-by-line port of <code>parity.py</code> at commit <code>77c9436</code>, written in JavaScript so it runs on this page.</li>
+          <li>It passes every assertion in the repo's <code>tests/test_parity.py</code>, and the shipped <code>features.csv</code> template parses with no problems.</li>
+          <li>Its rounding matched Python's <code>round</code> on all 160,800 possible scores up to a total weight of 400, including 1,040 exact ties. A file with quoted commas, escaped quotes, blank lines and a byte-order mark gave the same rows and line numbers as Python's <code>csv</code> module.</li>
+          <li>I did not run <code>parity.py</code> itself. The crash above was reproduced with Python's <code>csv</code> module and a copy of the one line that fails.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<script>
+  import { load, score, combine, render, MatrixError } from '../lib/parity.js';
+
+  const $ = (id) => document.getElementById(id);
+  const presets = JSON.parse($('presets').textContent);
+  const csv = $('csv'), layout = $('layout');
+
+  function readLayout() {
+    const parts = layout.value.split(',').map((s) => s.trim()).filter(Boolean);
+    const nums = parts.map(Number);
+    const bad = parts.filter((p, i) => !Number.isFinite(nums[i]));
+    $('layout-hint').textContent = bad.length
+      ? `Not a number: ${bad.join(', ')}. Separate scores with commas.`
+      : 'Separate scores with commas. Each is one screen.';
+    return bad.length ? [] : nums.map((s, i) => ({ file: `screen ${i + 1}`, score: s, mode: 'layout' }));
+  }
+
+  function update() {
+    let result;
+    try {
+      result = combine(score(load(csv.value)), readLayout());
+    } catch (e) {
+      const msg = e instanceof MatrixError ? e.message : String(e);
+      $('o-text').textContent = msg.startsWith('line') ? `parity: features.csv ${msg}` : `parity: features.csv ${msg}\n\nexit 2`;
+      $('o-overall').textContent = '–'; $('o-musts').textContent = '–'; $('o-verdict').textContent = '–';
+      $('o-verdict-label').textContent = ' ';
+      return;
+    }
+    $('o-text').textContent = render(result);
+    $('o-overall').textContent = result.overall.toFixed(1);
+    $('o-overall-label').textContent = 'layout_score' in result ? 'parity, with layout' : 'parity';
+    $('o-musts').textContent = `${result.must_have_done} of ${result.must_have_total}`;
+    const mustsOk = result.must_have_done === result.must_have_total;
+    const ok = mustsOk && result.feature_score >= 80;
+    $('o-verdict').textContent = result.counted === 0 ? '–' : ok ? 'Shippable' : 'Not yet';
+    $('o-verdict-label').textContent = result.counted === 0 ? 'add rows to score'
+      : ok ? 'if no open S1 or S2 bugs'
+      : !mustsOk ? (n => `${n} must-have${n === 1 ? '' : 's'} missing`)(result.must_have_total - result.must_have_done)
+      : 'feature score under 80';
+  }
+
+  document.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => {
+    csv.value = presets[b.dataset.load]; update(); csv.focus();
+  }));
+  $('file').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) { csv.value = await f.text(); update(); }
+    e.target.value = '';
+  });
+  csv.addEventListener('input', update);
+  layout.addEventListener('input', update);
+  update();
+</script>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col p strong { color: var(--text); font-weight: 500; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  .num { text-align: right; }
+
+  .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .inputs, .outputs { min-width: 0; }
+  .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  .file { cursor: pointer; position: relative; }
+  .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .file:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+  .lbl { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  textarea, input[type="text"] {
+    width: 100%; box-sizing: border-box; font: 13px/1.55 var(--mono, 'IBM Plex Mono', monospace);
+    color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+  }
+  textarea { resize: vertical; min-height: 260px; white-space: pre; overflow-x: auto; margin-bottom: 16px; }
+  textarea:focus, input[type="text"]:focus { outline: 2px solid var(--text); outline-offset: 1px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .result { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .result > div { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--card); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .result-num { font-size: 22px; color: var(--text); }
+  .result .muted { font-size: 12px; color: var(--muted); }
+  .out { margin: 0; min-height: 260px; max-height: 520px; overflow: auto; font-size: 12.5px; line-height: 1.55; }
+  @media (max-width: 1100px) { .col { margin-left: 0; } }
+  @media (max-width: 860px) { .calc { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .result-num { font-size: 18px; }
+  }
+</style>
