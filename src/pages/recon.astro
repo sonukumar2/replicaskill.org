@@ -1,0 +1,254 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const title = '/replica-recon walkthrough: a real run on Cal.com';
+const description =
+  'I ran /replica-recon on Cal.com with public pages only. What it read, what it wrote (24 screens, 10 flows, a 60-row feature matrix), what it cost, which claims held up, and what to watch.';
+const checked = '7 Dec 2026';
+const prompt = `/replica-recon Cal.com (https://cal.com), the open-source scheduling app.
+
+Answers to your scope questions, so you do not need to ask:
+1. Which app, which platform: Cal.com, the web app.
+2. Which slice: the core loop. A host sets availability and an event type,
+   shares a booking link, and a guest books, reschedules or cancels.
+3. Who it is for: a learning walkthrough, not a product.
+
+Use public sources only (help docs, pricing, changelog, marketing pages,
+public API docs). There is no user account, so skip that source. You have
+no browser here, so you cannot save screenshots; note that where the skill
+asks for them.`;
+const command = `claude -p "$(cat prompt.txt)" \\
+  --setting-sources project,local --strict-mcp-config \\
+  --no-session-persistence --permission-mode dontAsk \\
+  --allowedTools "WebFetch" "WebSearch" "Read" "Glob" "Grep" "Write(./**)" "Edit(./**)" \\
+  --output-format stream-json --verbose > run.jsonl`;
+const row = `| S18 | Booker: pick a time | cal.com/<username>/<slug> | Choose a date and slot
+| month calendar with available days marked; slot list for the chosen day;
+  12h/24h toggle; layout switch month / week / column ...
+| loading, available, no slots this month (jump to next), time zone locked,
+  private link expired (404), event hidden or disabled |`;
+const flow = `F05 Guest books a meeting   <- the number to beat
+    S17 (optional) -> S18 pick day -> pick slot -> S19 fill form -> Confirm -> S20
+    happy path clicks: 3 plus typing (day, slot, Confirm)
+    edge: no slots this month, guest in a different time zone (or time zone locked), slot taken while the
+          form was open, minimum notice hides today, outside the booking window, booking limit reached,
+          requires confirmation (pending), DST switch inside the range, invalid email`;
+const csv = `feature,area,priority,original,clone,notes
+Public booking page at /username/slug,booking page,must,yes,no,S18
+Prevent double booking (slot taken on submit),booking page,must,yes,no,S19 error state; DB constraint
+Guest can reschedule from a link,booking page,must,yes,no,F06; new booking linked by rescheduled_from_uid
+Date overrides (custom hours or unavailable all day),availability,should,yes,no,S09
+Cal Video hosted video with recordings and transcripts,integrations,skip,yes,skip,Infrastructure; use a meeting link or Jitsi URL`;
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Run notes · run on {checked}</p>
+      <h1>/replica-recon on Cal.com: a real run</h1>
+      <p class="lede">
+        I ran the first skill for real on one public app, Cal.com, with no account and no browser. In under six minutes
+        it read 47 public pages and wrote a recon map with 24 screens, 10 user flows and a 60-row feature matrix. Here is
+        exactly how it was run, what came out, which claims held up when I checked them, and what to watch for.
+      </p>
+      <dl class="facts">
+        <div><dt>Claude Code</dt><dd class="mono">2.1.334</dd></div>
+        <div><dt>Model</dt><dd class="mono">claude-opus-5-5</dd></div>
+        <div><dt>Time</dt><dd class="mono">5 min 50 s</dd></div>
+        <div><dt>Cost estimate</dt><dd class="mono">$1.05</dd></div>
+      </dl>
+      <p class="note">The cost is Claude Code's own estimate at API prices. On a Claude subscription it comes out of your usage allowance instead. Your numbers will differ by model, app and run.</p>
+      <div class="downloads">
+        <a class="btn btn-secondary btn-sm" href="/files/calcom-recon.md" download>recon.md · 27 KB</a>
+        <a class="btn btn-secondary btn-sm" href="/files/calcom-features.csv" download>features.csv · 5 KB</a>
+      </div>
+    </div>
+
+    <section id="setup">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / Setup</span><div>
+          <h2>How it was run</h2>
+          <p>A throwaway project folder with the 11 skills copied into its <code>.claude/skills/</code>, so nothing was installed for my user account. The skill normally asks three scope questions first, so the prompt answered them up front.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{prompt}</code></pre>
+          <p>It ran non-interactively, with my own settings, plugins and MCP servers kept out, and a short list of tools it could use without asking. Everything else was refused automatically.</p>
+          <pre><code>{command}</code></pre>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Flag</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>--setting-sources project,local</code></td><td>Skip user-level settings, so my own plugins and hooks stay off</td></tr>
+              <tr><td><code>--strict-mcp-config</code></td><td>No MCP servers</td></tr>
+              <tr><td><code>--permission-mode dontAsk</code></td><td>Refuse any tool not on the allowed list instead of prompting</td></tr>
+              <tr><td><code>Write(./**)</code>, <code>Edit(./**)</code></td><td>File writes only inside the project folder</td></tr>
+            </tbody>
+          </table></div>
+          <p>Interactively, you would just type <code>/replica-recon</code> with the app's URL and answer its questions. It would also ask before fetching pages or running commands, unless you have allowed them.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="did">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / What it did</span><div>
+          <h2>What it did, in order</h2>
+        </div></div>
+        <ol class="col steps">
+          <li><strong>Read its own templates.</strong> One shell command listed the folder and printed <code>recon-map.md</code> and <code>features.csv</code>. It was read-only, and <code>dontAsk</code> let it through.</li>
+          <li><strong>Split the reading into five helpers.</strong> It started five web-reading agents in parallel: help docs, pricing and marketing pages, the public API reference, the changelog and terms, and the guest-side help articles. Each prompt named the pages to read or capped how many, and most said not to crawl.</li>
+          <li><strong>Found a shortcut.</strong> Cal.com publishes <code>cal.com/help/llms.txt</code>, an index of every help article with Markdown versions. Most of the 47 pages it read came from that index and the API reference.</li>
+          <li><strong>Checked the terms.</strong> As the skill requires, it read Cal.com's terms and flagged that §4.3(k) forbids using the hosted service to develop a competing product. Since no account was used, it noted the rule was not touched.</li>
+          <li><strong>Hit two dead ends and said so.</strong> <code>cal.com/changelog</code> returned 404, and the GitHub URL for <code>calcom/cal.com</code> served a fork called cal.diy. Both are written up in the output, not glossed over.</li>
+          <li><strong>Tried <code>mkdir</code>, was refused, and moved on.</strong> It created the folders by writing files into them instead.</li>
+          <li><strong>Wrote three files</strong>: <code>replica/recon.md</code>, <code>replica/features.csv</code> and <code>replica/screens/README.md</code>, then a summary covering the core loop, counts, hardest parts, scope, size and gaps, ending with the next step, <code>/replica-architect</code>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="wrote">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Output</span><div>
+          <h2>What it wrote</h2>
+          <p>Excerpts below. The full files are the two downloads at the top.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Part</th><th>What came out</th></tr></thead>
+            <tbody>
+              <tr><td>Sources</td><td>32 rows, each with a URL. App store, videos and a user account marked as skipped, with the reason</td></tr>
+              <tr><td>Screens</td><td>24: 16 for the host, 8 for the guest, counting emails as one. Every one has its states</td></tr>
+              <tr><td>Flows</td><td>10, each with click counts and edge cases. Booking takes 3 clicks plus typing</td></tr>
+              <tr><td>Components</td><td>26, from buttons to the slot list, with variants and states</td></tr>
+              <tr><td>Data model</td><td>11 entities, each with evidence and a confidence, plus "Slot", which it says is computed, not stored</td></tr>
+              <tr><td>Feature matrix</td><td>60 rows: 22 must, 17 should, 12 could, 9 skip</td></tr>
+              <tr><td>Out of scope</td><td>The brand, the app store and partner integrations, hosted video, teams and routing, premium usernames, their code</td></tr>
+              <tr><td>Size</td><td>About a weekend for the must-haves with fake calendar data; a few weeks with the should-haves</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>One screen row, shortened</h3>
+          <pre><code>{row}</code></pre>
+          <h3>The flow it calls "the number to beat"</h3>
+          <pre><code>{flow}</code></pre>
+          <h3>A few rows of the feature matrix</h3>
+          <pre><code>{csv}</code></pre>
+          <p>Every <code>clone</code> cell starts at <code>no</code>. In the <a href="/parity/">parity calculator</a> the full file scores 0.0, with 0 of 22 must-haves done and nothing flagged, which is where a project should start.</p>
+
+          <h3>The three hardest parts, in its words</h3>
+          <ol class="list">
+            <li>Working out which slots are free: weekly hours in the host's time zone, shown in the guest's, across daylight-saving changes, with overrides, buffers, notice, limits and calendar busy times on top.</li>
+            <li>Calendar integration: reading busy times on every page load, and writing, moving and deleting events when a booking changes. It suggests starting with fake busy times.</li>
+            <li>Double bookings and the reschedule chain: two guests must never get one slot, and a reschedule creates a new booking linked to the old one.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="checked">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Checked</span><div>
+          <h2>Did it get the facts right?</h2>
+          <p>I checked seven of its claims against the live pages afterwards.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Claim</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Terms §4.3(k) forbid using the service to develop a competing product; (f) covers reverse engineering, (d) scraping</td><td>Confirmed</td></tr>
+              <tr><td>A help index exists at <code>cal.com/help/llms.txt</code></td><td>Confirmed</td></tr>
+              <tr><td>The app calls event types "Links"</td><td>Confirmed</td></tr>
+              <tr><td>The free plan covers the whole core loop; teams, routing and analytics are paid</td><td>Confirmed</td></tr>
+              <tr><td><code>cal.com/changelog</code> returns 404</td><td>Confirmed</td></tr>
+              <tr><td>The <code>calcom/cal.com</code> GitHub URL served the cal.diy fork</td><td>Confirmed, as it reported</td></tr>
+              <tr><td>Rescheduling creates a new booking linked to the old one</td><td>Mostly. The API has <code>rescheduledFromUid</code> and <code>rescheduledToUid</code>, but one line describes the booking being "moved". The recon marked this as inferred</td></tr>
+            </tbody>
+          </table></div>
+          <p>I also checked its counts against its own CSV: 22, 17, 12 and 9 rows, as it said. Routes no public page confirmed, such as the guest's cancel and reschedule pages, are marked <em>(guess)</em> in the map rather than stated as fact.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="watch">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Watch</span><div>
+          <h2>What to watch for</h2>
+        </div></div>
+        <div class="col">
+          <h3>No browser means no screenshots</h3>
+          <p>The skill wants reference screenshots in <code>replica/screens/</code>. Without a browser it left a README there instead. <code>/replica-design</code> measures colours and spacing from those screenshots, and <code>/replica-diff</code> compares layouts with them, so add them yourself or run recon with a browser connected.</p>
+
+          <h3>"Human speed" is relative</h3>
+          <p>The skill says to read pages at human speed and never crawl. This run read targeted pages, not whole sites, but five agents read 47 pages in under six minutes, which is faster than a person. If a site's terms or rate limits matter, ask it to read one page at a time.</p>
+
+          <h3>Answer the scope questions well</h3>
+          <p>The slice you choose decides everything downstream. "The core loop" gave a weekend-sized must list. "All of Cal.com" would have pulled in teams, routing and the app store.</p>
+
+          <h3>Check its guesses before building on them</h3>
+          <p>The data model gives a confidence for each entity, and one table is marked only as a guess. <code>/replica-architect</code> turns these into SQL, so a wrong guess here becomes a wrong table later.</p>
+
+          <h3>A read-only command ran in <code>dontAsk</code> mode</h3>
+          <p>The first shell command (<code>ls</code> and <code>cat</code>) was allowed without being on the list, and only <code>mkdir</code> was refused. If you lock a run down, do not assume every shell command is blocked.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>One run, on one app, with one model, on macOS. Language models vary from run to run, so a second run would not give identical files.</li>
+          <li>Replica skill 1.0.0 at commit <code>77c9436</code>, copied into a throwaway project. Times, page counts, tool calls and the cost come from Claude Code's own log of the run.</li>
+          <li>My user-level settings and MCP servers were kept out. Claude Code's built-in plugins were on, and my personal instructions file may still have been read.</li>
+          <li>No Cal.com account was used and nothing was signed up for. No browser was connected.</li>
+          <li>The seven claims in section 04 were checked against the live pages on {checked}. I did not check every row of the map.</li>
+          <li>Cal.com is named only to describe this test. This site has no connection to Cal.com.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 20px; max-width: 42rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .steps { padding-left: 22px; }
+  .steps li { color: var(--text-2); margin-bottom: 14px; max-width: 42rem; }
+  .steps strong, .col p strong { color: var(--text); font-weight: 500; }
+  .list { padding-left: 20px; }
+  .list li { color: var(--text-2); margin-bottom: 10px; max-width: 42rem; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  pre { overflow-x: auto; }
+  @media (max-width: 1100px) { .col { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

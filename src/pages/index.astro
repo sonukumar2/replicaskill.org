@@ -14,13 +14,13 @@ const description =
   'How the Replica skill pack for Claude Code works: install commands, what each of the 11 skills reads and writes, the 6 Python tools, the parity math and the clean-room rules. Unofficial and educational.';
 
 const skills = [
-  { cmd: 'replica-recon', job: 'Maps the target app from public pages, store listings, screenshots and your own account', reads: 'the app URL', writes: ['recon.md', 'features.csv', 'screens/'] },
+  { cmd: 'replica-recon', job: 'Maps the target app from public pages, store listings, screenshots and your own account', reads: 'the app URL', writes: ['recon.md', 'features.csv', 'screens/'], guide: { href: '/recon/', label: 'A real run on Cal.com' } },
   { cmd: 'replica-architect', job: 'Picks the stack, writes the SQL schema and access rules, lists routes by flow, orders the build', reads: 'recon.md, features.csv', writes: ['architecture.md', 'schema.sql (or the first migration)'] },
   { cmd: 'replica-design', job: 'Measures the screenshots into colour roles, type scale, spacing and component specs', reads: 'recon.md, screens/', writes: ['design/tokens.json', 'tokens.css', 'components.md'], tool: 'contrast.py' },
   { cmd: 'replica-build', job: 'App shell, then the core flow end to end, then every screen with all its states', reads: 'recon, architecture, design/', writes: ['features.csv (clone column)', 'build-log.md', 'clone-screens/'] },
   { cmd: 'replica-backend', job: 'Auth, migrations, row access rules, Stripe in test mode, email, jobs, official APIs only', reads: 'architecture.md', writes: ['backend.md', '.env.example'] },
   { cmd: 'replica-test', job: 'A numbered test plan per flow, Playwright specs, bug reports ranked S1 to S4', reads: 'flows in recon.md', writes: ['test-plan.md', 'bugs.md', 'e2e/'] },
-  { cmd: 'replica-diff', job: 'Weighted feature parity score plus a colour-blind layout diff of screenshots', reads: 'features.csv, screenshots', writes: ['parity.md', 'diffs/'], tool: 'parity.py, imgdiff.py' },
+  { cmd: 'replica-diff', job: 'Weighted feature parity score plus a colour-blind layout diff of screenshots', reads: 'features.csv, screenshots', writes: ['parity.md', 'diffs/'], tool: 'parity.py, imgdiff.py', guide: { href: '/parity/', label: 'Parity calculator' } },
   { cmd: 'replica-entrepreneur', job: 'Ranks what real reviewers complain about, with a link for every quote, into a fix plan and an angle', reads: 'public reviews, features.csv', writes: ['reviews.csv', 'feedback.md', 'fixes.md', 'features.csv (new rows)'], tool: 'reviews.py' },
   { cmd: 'replica-brand', job: 'Name shortlist with checks to run, new palette, logo brief, voice, then a leftovers sweep', reads: 'fixes.md', writes: ['brand.md', 'brand.json'], tool: 'sweep.py' },
   { cmd: 'replica-launch', job: 'Landing page around the angle, pricing against the public page, a linted store listing', reads: 'fixes.md, brand.*', writes: ['launch/landing.md', 'pricing.md', 'listing.json', 'launch-plan.md'], tool: 'listing.py' },
@@ -147,6 +147,7 @@ cp -r replica-skill/replica-* ~/.claude/skills/</code></pre>
                   <div><dt>Reads</dt><dd class="mono">{s.reads}</dd></div>
                   <div><dt>Writes</dt><dd class="mono">{s.writes.join(', ')}</dd></div>
                   {s.tool && <div><dt>Tool</dt><dd class="mono">{s.tool}</dd></div>}
+                  {s.guide && <div><dt>Guide</dt><dd><a href={s.guide.href}>{s.guide.label}</a></dd></div>}
                 </dl>
               </div>
             </li>
