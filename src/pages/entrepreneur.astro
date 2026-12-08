@@ -1,0 +1,269 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const title = '/replica-entrepreneur: what Cal.com users complain about, from a real run';
+const description =
+  'I ran /replica-entrepreneur on Cal.com with public sources only. It stopped rather than invent reviews, then ranked 110 Hacker News comments and GitHub issues into a fix plan. What it found, what it cost, and which claims held up.';
+const checked = '8 Dec 2026';
+const prompt = `/replica-entrepreneur Cal.com (https://cal.com), the open-source scheduling app.
+replica/recon.md and replica/features.csv already exist from /replica-recon.
+
+Answers to your scope questions, so you do not need to ask:
+1. Which app: Cal.com, the web app (cloud and self-hosted both count).
+2. The slice being cloned: the core loop. A host sets availability and an
+   event type, shares a booking link, and a guest books, reschedules or cancels.
+3. Who it is for: a learning walkthrough, not a product.
+
+Public pages only. No logins, no accounts, no forms. ... If a review site
+blocks you, record that and move on; do not try to get around it. Copy text
+exactly, never invent rows. ...`;
+const command = `claude -p "$(cat prompt.txt)" \\
+  --setting-sources project,local --strict-mcp-config \\
+  --no-session-persistence --permission-mode dontAsk \\
+  --allowedTools "WebFetch" "WebSearch" "Read" "Glob" "Grep" \\
+    "Write(./**)" "Edit(./**)" "Bash(curl:*)" "Bash(mkdir -p raw:*)" \\
+    "Bash(python3 .claude/skills/replica-entrepreneur/reviews.py:*)" \\
+  --output-format stream-json --verbose > run.jsonl`;
+const ranker = `python3 .claude/skills/replica-entrepreneur/reviews.py replica/reviews.csv \\
+  --themes replica/themes.json --today 2026-12-08 --out replica/feedback.md`;
+const hn = 'https://news.ycombinator.com/item?id=47309050';
+const gh = 'https://github.com/calcom/cal.diy/issues/28086';
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Run notes · run on {checked}</p>
+      <h1>/replica-entrepreneur on Cal.com: a real run</h1>
+      <p class="lede">
+        I ran the review skill on the same app as the <a href="/recon/">recon walkthrough</a>, with public sources
+        only. The first attempt stopped and refused to fill the sheet, because it could not copy review text exactly. The
+        second ranked 110 Hacker News comments and GitHub issues into what users hate, a seven-item fix plan and a
+        positioning angle. Here is how it went, and how much of it held up.
+      </p>
+      <dl class="facts">
+        <div><dt>Claude Code</dt><dd class="mono">2.1.335</dd></div>
+        <div><dt>Model</dt><dd class="mono">claude-opus-5-5</dd></div>
+        <div><dt>Time</dt><dd class="mono">3 min + 7 min 8 s</dd></div>
+        <div><dt>Cost estimate</dt><dd class="mono">$0.85 + $3.27</dd></div>
+      </dl>
+      <p class="note">Two runs: one that stopped, one that finished. Costs are Claude Code's own estimate at API prices. On a Claude subscription they come out of your usage allowance instead. Your numbers will differ.</p>
+      <div class="downloads">
+        <a class="btn btn-secondary btn-sm" href="/files/calcom-themes.json" download>themes.json for a booking app · 7 KB</a>
+      </div>
+    </div>
+
+    <section id="setup">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / Setup</span><div>
+          <h2>How it was run</h2>
+          <p>A throwaway project folder with only this skill copied into <code>.claude/skills/</code>, plus the recon map and feature matrix from the <a href="/recon/">recon run</a>. Nothing was installed for my user account.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{prompt}</code></pre>
+          <p>The second run also told it to use <code>curl</code> on the official public APIs, keep raw responses in a <code>raw/</code> folder inside the project, and run the ranker with one exact command:</p>
+          <pre><code>{ranker}</code></pre>
+          <pre><code>{command}</code></pre>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Flag</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>--setting-sources project,local</code></td><td>Skip user-level settings, so my own plugins and hooks stay off</td></tr>
+              <tr><td><code>--permission-mode dontAsk</code></td><td>Refuse any tool not on the list instead of prompting</td></tr>
+              <tr><td><code>Bash(curl:*)</code></td><td>Added for run 2. Lets it call the Hacker News and GitHub APIs</td></tr>
+              <tr><td><code>Bash(python3 …reviews.py:*)</code></td><td>The skill's own ranker, and no other Python</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stopped">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / Run 1</span><div>
+          <h2>The first run stopped instead of guessing</h2>
+          <p>Three minutes in, it wrote a booking-app <code>themes.json</code> and then stopped, with no <code>reviews.csv</code>. Its reasons were sound.</p>
+        </div></div>
+        <div class="col">
+          <ol class="steps">
+            <li><strong>The web fetch tool summarises.</strong> It said the fetch tool gave back paraphrases, with exact quotes only up to 125 characters. The skill demands text copied exactly, so it would not put paraphrases in the sheet.</li>
+            <li><strong>My allow rule did not match.</strong> I allowed <code>python3 .claude/skills/…/reviews.py</code> by its relative path. It called the ranker by its absolute path, which was refused.</li>
+            <li><strong>Review sites varied.</strong> G2 and Capterra returned 403. Trustpilot loaded, but only as a summary. Reddit was refused by the fetch tool.</li>
+            <li><strong>It asked what to do.</strong> It listed three ways forward and recommended allowing <code>curl</code> to the official APIs. With no one to answer in a headless run, it ended there.</li>
+          </ol>
+          <p>That is the behaviour you want from a skill whose first rule is "never fabricate". It cost $0.85 to find out, and the themes file it wrote was reused in run 2.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="did">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Run 2</span><div>
+          <h2>What the second run did</h2>
+        </div></div>
+        <ol class="col steps">
+          <li><strong>Pulled Hacker News through the Algolia API.</strong> Searches for cal.com, calcom and cal.diy, plus three whole threads: the 2023 launch, the April 2026 post about Cal.com going closed source, and the cal.diy community edition a week later.</li>
+          <li><strong>Used GitHub issues as the feature-request board.</strong> The <code>calcom/cal.com</code> repo now redirects to <code>calcom/cal.diy</code>, so it searched issues there, sorted by thumbs-up votes.</li>
+          <li><strong>Recorded what it could not use.</strong> Reddit's public search returned 403 with a block page, saved as evidence. It chose not to fetch G2, Capterra or Trustpilot at all, saying that pulling review pages with <code>curl</code> would be scraping their terms forbid. App stores were out of scope for a web app.</li>
+          <li><strong>Hand-picked rows.</strong> Most HN mentions are "book a call" links or job posts. It kept comments where someone judged the product from use, praise included, and used each GitHub issue's title as the text.</li>
+          <li><strong>Ran the ranker, then corrected it.</strong> It noticed the regex had misfiled some rows, recounted by hand, and showed both numbers in <code>fixes.md</code>.</li>
+          <li><strong>Wrote the four outputs</strong>: <code>reviews.csv</code> (110 rows), <code>feedback.md</code>, <code>fixes.md</code>, and 7 new rows in <code>features.csv</code>. Next step it named: <code>/replica-brand</code>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="found">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Output</span><div>
+          <h2>What it found</h2>
+          <p>110 rows from 2 sources: 47 Hacker News comments and 63 GitHub issues, dated April 2021 to September 2026. None had star ratings. The skill asks for 100 or more reviews from at least 3 sources, so this met the count but not the spread.</p>
+        </div></div>
+        <div class="col">
+          <h3>What they hate, as the run counted it</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Problem</th><th>Rows</th><th>Sources</th><th>Its verdict</th></tr></thead>
+            <tbody>
+              <tr><td>Self-hosting is hard: builds fail, Docker breaks, the hostname is baked in, it runs out of memory</td><td>26</td><td>2</td><td>Strong</td></tr>
+              <tr><td>It was open source, then went closed</td><td>16</td><td>1</td><td>Strong, but one news week in April 2026</td></tr>
+              <tr><td>Availability is wrong: free slots refuse bookings, all-day events mishandled</td><td>12</td><td>2</td><td>Medium</td></tr>
+              <tr><td>Too heavy for one person</td><td>6</td><td>1</td><td>Thin, but consistent from 2023 to 2026</td></tr>
+              <tr><td>Calendar sync fails silently</td><td>6</td><td>2</td><td>Thin</td></tr>
+              <tr><td>Times are hard to read, mainly AM vs PM</td><td>6</td><td>2</td><td>Thin, though one request has 17 votes</td></tr>
+            </tbody>
+          </table></div>
+          <p>Two lines in the users' own words: one self-hoster called it <a href={hn} rel="noopener">"way overkill for my needs and annoying to maintain"</a>, and the open request with 17 votes is titled <a href={gh} rel="noopener">"Clearer visual indicators of which time slots are AM and which are PM"</a>. Price complaints (5 rows) were passed to <code>/replica-launch</code>, as the skill says.</p>
+
+          <h3>What is missing</h3>
+          <p>All from GitHub, so all thin by the skill's rule: a cut-off for guest cancels and reschedules that the host can override, a switch so all-day events do not block time, and a booking page in the guest's language, which at 28 votes is the most-voted open request it found.</p>
+
+          <h3>The fix plan it added to features.csv</h3>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Fix</th><th>Size</th><th>Priority</th></tr></thead>
+            <tbody>
+              <tr><td>Self-host in one command: one process, SQLite, base URL read at runtime</td><td>M</td><td>must</td></tr>
+              <tr><td>One availability function for showing and accepting slots, plus a host view of why a slot is missing</td><td>M</td><td>must</td></tr>
+              <tr><td>Times you cannot misread: AM/PM spelled out, both time zones on the confirmation</td><td>S</td><td>must</td></tr>
+              <tr><td>Cancel and reschedule cut-off, with host override</td><td>S</td><td>should</td></tr>
+              <tr><td>Per-calendar toggle for whether all-day events count as busy</td><td>S</td><td>should</td></tr>
+              <tr><td>Calendar writes through a retry queue, with sync status on each booking</td><td>M</td><td>should</td></tr>
+              <tr><td>Case-insensitive usernames and links</td><td>S</td><td>could</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>The angle it recommended</h3>
+          <p>For solo hosts who find the original too much to self-host: just the booking loop, in one small container. It put "fully open source, easy to leave" behind that as a promise, not the headline, because that evidence is one news week. It also listed what users like, so the clone does not lose it: the clean look, the free plan and the link design.</p>
+          <p>It kept to the skill's rules: the original's name stays out of the app name and ads, and reviewers' words are research, not testimonials.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="checked">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Checked</span><div>
+          <h2>Did it get the facts right?</h2>
+          <p>First I checked every row. Then I checked eight claims against the live sources.</p>
+        </div></div>
+        <div class="col">
+          <p><strong>All 110 quotes are real.</strong> I compared each <code>text</code> cell against the raw API responses it saved, after decoding HTML entities and spacing. All 110 were found word for word, and every link pointed to an item in those responses. The run itself said a full automatic check had been blocked, so this was the first complete one.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Claim</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>calcom/cal.com</code> on GitHub redirects to the cal.diy repo, MIT licensed</td><td>Confirmed (301)</td></tr>
+              <tr><td>The HN post about going closed source is from 15 April 2026; the cal.diy post from 21 April</td><td>Confirmed</td></tr>
+              <tr><td>The AM/PM request is open with 17 votes</td><td>Confirmed</td></tr>
+              <tr><td>The language request is open with 28 votes</td><td>Confirmed</td></tr>
+              <tr><td>The ranker counted a comment about fewer no-shows as a complaint, but it is praise</td><td>Confirmed</td></tr>
+              <tr><td>The "overkill" and "rugpull" quotes are on HN as written</td><td>Confirmed</td></tr>
+              <tr><td>The silent-sync bug and the "no available users" bug are open issues</td><td>Confirmed</td></tr>
+              <tr><td><code>cal.com/changelog</code> returns 404, so the issues' open or closed state stood in for a changelog</td><td>Did not hold up. Today it returns a real changelog page</td></tr>
+            </tbody>
+          </table></div>
+          <p>7 of 8 held up. The changelog claim was carried over from the recon file, not checked again, so the fix plan never looked at what Cal.com has already shipped. That is exactly the step the skill's own source list asks for. I did not re-test Reddit's 403; it rests on the block page the run saved.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="watch">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Watch</span><div>
+          <h2>What to watch for</h2>
+        </div></div>
+        <div class="col">
+          <h3>Without a browser, expect few sources</h3>
+          <p>The skill tells you to read review pages in a browser. Headless, with only fetches, it got two sources. If you want G2, Capterra, Trustpilot or app stores, read them yourself in a browser and paste rows in, or connect a browser.</p>
+
+          <h3>No star ratings changes the ranking</h3>
+          <p>Every unrated row weighs the same, so a ranking of comments and issue titles is really a count. The "read these by hand" list in <code>feedback.md</code> only shows low-rated reviews, so with no ratings it never appears. The run also added a <code>votes</code> column; <code>reviews.py</code> ignores extra columns, so a 28-vote issue counts the same as a 1-vote one.</p>
+
+          <h3>Regex themes misfile</h3>
+          <p>A comment about fewer no-shows lands in "No-shows". A comment that mentions sharing a link lands in "Teams". The run caught these and recounted, but check the theme counts yourself before you plan around them.</p>
+
+          <h3>One loud week can top the list</h3>
+          <p>Almost all the open-source complaints came from one week of reaction. The run flagged it. A reader skimming <code>feedback.md</code>'s table, where it ranks second, would not see that.</p>
+
+          <h3>Allow rules are exact</h3>
+          <p>Run 1 failed on an absolute path. Run 2 had 7 commands refused, mostly because it used <code>cd</code>, absolute paths or inline Python. Some read-only commands such as <code>jq</code> went through without being listed. Write rules for the command it will actually type, or run it interactively and approve each one.</p>
+
+          <h3>The cost was higher than recon</h3>
+          <p>$3.27 for run 2, against $1.05 for the whole recon run, because it read large API responses through the shell. It saved about 5 MB of raw JSON.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">07 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>Two runs, on one app, with one model, on macOS. A second pair of runs would not give the same rows or counts.</li>
+          <li>Replica skill 1.0.0 at commit <code>77c9436</code>, copied into a throwaway project. Times, tool calls, refusals and costs come from Claude Code's own log of each run.</li>
+          <li>Public sources only: the Hacker News Algolia API, GitHub's public API and public web pages. No account, no login, no forms. No browser was connected.</li>
+          <li>All 110 quotes were checked against the saved raw responses. Eight claims were checked against the live sources on {checked}. The hand counts in its fix plan were not recounted.</li>
+          <li>I did not publish <code>reviews.csv</code>, <code>feedback.md</code> or <code>fixes.md</code>: they hold many people's comments in full. On this page each source is quoted once, briefly, with no usernames. The download is only the themes file the run wrote.</li>
+          <li>Nothing from the fix plan was built. Cal.com is named only to describe this test. This site has no connection to Cal.com.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 20px; max-width: 42rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .steps { padding-left: 22px; }
+  .steps li { color: var(--text-2); margin-bottom: 14px; max-width: 42rem; }
+  .steps strong, .col p strong { color: var(--text); font-weight: 500; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  pre { overflow-x: auto; }
+  @media (max-width: 1100px) { .col { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
