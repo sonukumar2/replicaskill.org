@@ -1,0 +1,353 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const title = 'Clone a booking app with the Replica skill: architect, design and build, run for real';
+const description =
+  'I ran /replica-architect, /replica-design and /replica-build headlessly on the Cal.com recon map and got a working local booking app. Times, costs, tests, a 55.4 parity score, what was left out and what held up.';
+const checked = '9 Dec 2026';
+const prompt = `/replica-build
+
+Inputs: replica/recon.md, replica/features.csv, replica/architecture.md,
+replica/schema.sql, replica/design/.
+
+Answers to your questions, so you do not need to ask:
+- Build in ./app (Next.js App Router + TypeScript + Tailwind). SQLite through
+  Node 22's built-in node:sqlite, no native npm modules, no external or paid
+  services, local email + password auth, emails written to an outbox table.
+- Scope: the shell and the vertical slice, plus whatever milestone 1
+  must-haves you can finish properly. Then stop and write the build log.
+- You have no browser, so you cannot save screenshots. Run npm run build and
+  fix every error until it passes, and run any tests you write.
+- The clone is called "Quietslot". Never use the original app's name, logo,
+  icons, copy or colours. Write every label fresh.`;
+const command = `claude -p "$(cat prompt.txt)" \\
+  --setting-sources project,local --strict-mcp-config \\
+  --no-session-persistence --permission-mode dontAsk \\
+  --allowedTools "Read Write Edit Glob Grep Bash(ls:*) Bash(cat:*) Bash(mkdir:*)
+                  Bash(python3:*) Bash(npm:*) Bash(npx:*) Bash(node:*) Bash(git:*)" \\
+  --output-format stream-json --verbose > run.jsonl`;
+const trigger = `create trigger bookings_no_overlap_insert
+before insert on bookings
+for each row when new.status in ('accepted', 'pending')
+begin
+  select raise(abort, 'slot_taken')
+  where exists (
+    select 1 from bookings b
+    where b.host_id = new.host_id
+      and b.status in ('accepted', 'pending')
+      and b.start_at < new.end_at
+      and b.end_at > new.start_at
+  );
+end;`;
+const parity = `Parity: 55.4 / 100
+
+features 55.4  (51 counted, must-haves 18 of 22 done)
+
+Not shippable yet: 4 must-have features are not done.
+
+By area, weakest first
+- integrations                   0.0  (2 features)
+- sharing                        0.0  (1 features)
+- bookings                      21.4  (7 features)
+- event types                   43.3  (16 features)
+- notifications                 43.8  (4 features)
+- availability                  66.7  (7 features)
+- booking page                  79.0  (12 features)
+- onboarding                   100.0  (2 features)`;
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Run notes · run on {checked}</p>
+      <h1>Clone a booking app, start to finish</h1>
+      <p class="lede">
+        I took the recon map from the <a href="/recon/">Cal.com recon run</a> and ran the next three skills on it:
+        <code>/replica-architect</code>, <code>/replica-design</code> and <code>/replica-build</code>. Half an hour and
+        about $10 later there was a local booking app under a new name. A host can sign up, set hours and make a meeting
+        type, and a guest in another time zone can book and cancel. Two must-haves were missing. Here is what each skill
+        did, what I checked myself, and where "start to finish" really stopped.
+      </p>
+      <dl class="facts">
+        <div><dt>Claude Code</dt><dd class="mono">2.1.335</dd></div>
+        <div><dt>Model</dt><dd class="mono">claude-opus-5-5</dd></div>
+        <div><dt>Time</dt><dd class="mono">30 min 29 s</dd></div>
+        <div><dt>Cost estimate</dt><dd class="mono">$10.10</dd></div>
+      </dl>
+      <p class="note">Three runs in a row. Costs are Claude Code's own estimate at API prices; on a Claude subscription they come out of your usage allowance instead. Your numbers will differ by model, app and run.</p>
+      <div class="downloads">
+        <a class="btn btn-secondary btn-sm" href="/files/quietslot-architecture.md" download>architecture.md · 25 KB</a>
+        <a class="btn btn-secondary btn-sm" href="/files/quietslot-build-log.md" download>build-log.md · 11 KB</a>
+        <a class="btn btn-secondary btn-sm" href="/files/quietslot-features.csv" download>features.csv after the build · 7 KB</a>
+      </div>
+    </div>
+
+    <section id="before">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / First</span><div>
+          <h2>Read this first</h2>
+        </div></div>
+        <div class="col">
+          <div class="callout">
+            <p><strong>This is a learning build, not a product.</strong> It ran on one laptop and was never deployed or sold. I am not publishing its source code. Cal.com is named only because the recon map came from its public pages; the clone has its own name, its own words and a neutral placeholder colour, and loads nothing from Cal.com.</p>
+            <p>Cal.com's terms (§4.3(k), quoted in the <a href="/recon/">recon walkthrough</a>) forbid using its hosted service to develop a competing product. No Cal.com account was used at any step. If you plan to sell a clone, read <a href="/safety/#legal">Is it legal to use?</a> and the <a href="/safety/#before">before-you-sell checklist</a> first, and talk to a lawyer. I am not one.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / Setup</span><div>
+          <h2>How it was run</h2>
+          <p>Same method as the recon and entrepreneur runs: a throwaway project, skills copied into its <code>.claude/skills/</code>, nothing installed for my user account.</p>
+        </div></div>
+        <div class="col">
+          <p>The project started with three files from the recon run in <code>replica/</code>: <code>recon.md</code>, <code>features.csv</code> and a screenshots folder holding only a README. Then three headless runs, one skill each, each reading what the last one wrote. Each prompt answered the skill's questions up front. These answers shaped the result more than anything else:</p>
+          <ul class="list">
+            <li><strong>Laptop only.</strong> Next.js, TypeScript and Tailwind, with SQLite through Node's built-in <code>node:sqlite</code>. No Supabase, Stripe, Resend, Google or Vercel, and no paid services at all.</li>
+            <li><strong>Emails go to a table</strong>, not to anyone's inbox.</li>
+            <li><strong>Payments, calendar sync and teams</strong> were planned as later milestones, not built.</li>
+            <li><strong>A working name, Quietslot</strong>, so no screen ever used the original's name. That is a placeholder, not a brand: <code>/replica-brand</code> was not run.</li>
+          </ul>
+          <p>The build prompt, shortened:</p>
+          <pre><code>{prompt}</code></pre>
+          <pre><code>{command}</code></pre>
+          <p>The build run got <code>npm</code>, <code>npx</code>, <code>node</code> and <code>git</code> because it has to install packages and run builds. The first two runs got only file tools plus <code>ls</code>, <code>cat</code>, <code>mkdir</code> and, for design, <code>python3</code>. Interactively you would type each command and approve what it asks to run.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Run</th><th>Time</th><th>Cost</th><th>Turns</th><th>Shell commands refused</th></tr></thead>
+            <tbody>
+              <tr><td><code>/replica-architect</code></td><td>4 min 53 s</td><td>$1.34</td><td>7</td><td>1: a <code>node</code> check of <code>node:sqlite</code>, not on its list</td></tr>
+              <tr><td><code>/replica-design</code></td><td>5 min 11 s</td><td>$1.83</td><td>34</td><td>3: chained commands (<code>&amp;&amp;</code>, <code>for</code>, a redirect)</td></tr>
+              <tr><td><code>/replica-build</code></td><td>20 min 25 s</td><td>$6.93</td><td>142</td><td>0</td></tr>
+            </tbody>
+          </table></div>
+          <p>Before the build run I added one line to its prompt: one simple command per call, and <code>npm --prefix app</code> instead of <code>cd app &amp;&amp;</code>. The design run had lost three commands to chaining, and I did not want the build to stall on the same thing.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="architect">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Architect</span><div>
+          <h2>/replica-architect: the plan</h2>
+          <p>It wrote <code>architecture.md</code> (download at the top) and a 299-line <code>schema.sql</code>.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Part</th><th>What came out</th></tr></thead>
+            <tbody>
+              <tr><td>Stack</td><td>Next.js App Router, Tailwind, SQLite via <code>node:sqlite</code>, raw SQL with no ORM, password hashing with Node's built-in scrypt. The only extra packages: zod and Luxon</td></tr>
+              <tr><td>Tables</td><td>9: users, sessions, schedules, weekly rules, date overrides, meeting types, booking questions, bookings, outbox</td></tr>
+              <tr><td>Routes</td><td>14 pages, 26 server actions, 2 route handlers, grouped by the recon's flows</td></tr>
+              <tr><td>Access rule</td><td>SQLite has no row-level security, so one ownership check per query in the data layer</td></tr>
+              <tr><td>Build order</td><td>M1 a thin slice, M2 the rest of the must-haves, M3 should-haves, M4 could-haves, M5 the entrepreneur fixes, then payments and calendar sync as later milestones</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>The part I liked: double booking moved into the database</h3>
+          <p>The skill's own example uses a Postgres exclusion constraint so two guests can never hold the same slot. SQLite has no such thing, and the run said so. It used two triggers instead, one for inserts and one for updates, and noted that a reschedule must mark the old booking first, or moving a meeting by 15 minutes would clash with itself.</p>
+          <pre><code>{trigger}</code></pre>
+
+          <h3>Its three riskiest parts</h3>
+          <ol class="list">
+            <li>Working out open times across the host's zone, UTC and the guest's zone, through daylight-saving changes. It planned tests on the 2026 US and EU clock-change weeks.</li>
+            <li>Double booking and rescheduling, which depend on those triggers and on transactions never pausing halfway.</li>
+            <li>Running <code>node:sqlite</code> inside Next.js: keep the bundler from resolving it and keep it out of middleware.</li>
+          </ol>
+          <p>It could not run anything to test the schema, because its one <code>node</code> command was refused. It said so plainly: the schema's first real test would be the build.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="design">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Design</span><div>
+          <h2>/replica-design: tokens with nothing to measure</h2>
+        </div></div>
+        <div class="col">
+          <p>The skill is meant to measure colours, type and spacing from screenshots of the original. The recon run had no browser, so there were none. It did not pretend otherwise. The first heading of its <code>components.md</code> is "What was measured and what was chosen", and the answer is "Nothing was measured". Only the list of components and their states came from the recon map. Every colour, size and gap was its own choice.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Part</th><th>What it chose</th></tr></thead>
+            <tbody>
+              <tr><td>Colours</td><td>Seven cool greys and a placeholder blue accent, kept as roles so a rebrand only changes values</td></tr>
+              <tr><td>Font</td><td>Inter, installed from npm, nothing from a CDN</td></tr>
+              <tr><td>Type</td><td>12 / 14 / 16 / 18 / 24 / 32 px, with 14 px body text for a dense settings app</td></tr>
+              <tr><td>Spacing, radius, motion</td><td>4 px steps; radius 4 / 8 / 12; 120 / 200 / 280 ms, off for reduced motion</td></tr>
+              <tr><td>Icons</td><td>Lucide only</td></tr>
+              <tr><td>Components</td><td>All 26 from the recon, plus 5 it found missing (field, checkbox, radio group, tooltip, skeleton)</td></tr>
+              <tr><td>Contrast</td><td>36 text and background pairs, 0 failing WCAG AA. It darkened the input border after the first pass came in at 3.09:1, just over the 3:1 floor</td></tr>
+            </tbody>
+          </table></div>
+          <p>It also wrote a small script of its own that generates <code>tokens.css</code> and the Tailwind mapping from <code>tokens.json</code>, so the three files cannot drift apart. It picked Tailwind v4, which the plan had not specified, and said so.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="build">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Build</span><div>
+          <h2>/replica-build: what got built</h2>
+          <p>About 5,900 lines in 90 files, in two commits. The build log is a download at the top.</p>
+        </div></div>
+        <div class="col">
+          <ol class="steps">
+            <li><strong>Scaffolded the app</strong> with <code>create-next-app</code>, removed the template's icon, and wired the design tokens in.</li>
+            <li><strong>Wrote the slot engine first, with tests.</strong> 19 tests cover both 2026 clock changes in New York and London, the missing hour in spring, the repeated hour in autumn, India's half-hour offset, and an Auckland host whose Thursday morning is a London guest's Wednesday evening.</li>
+            <li><strong>Built the slice</strong>: sign up, a short onboarding step, weekly hours, meeting types, the public page, booking, the confirmation page with a calendar file, the host's list, and cancel from the guest's link.</li>
+            <li><strong>Tested end to end without a browser.</strong> It had no browser, so it wrote <code>npm run smoke</code>. The script starts the built app on a throwaway database, then fills in and posts the real HTML forms, the way a browser without JavaScript would. 34 checks, including a second tab trying the same slot and getting "slot taken".</li>
+            <li><strong>Updated <code>features.csv</code></strong> and wrote the build log, then committed.</li>
+          </ol>
+
+          <div class="table-scroll"><table>
+            <thead><tr><th>Count</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Screens, of 24</td><td>8 done, 8 partial, 4 placeholders that say they are not built, 4 not started</td></tr>
+              <tr><td>Must-haves, of 22</td><td>18 done, 2 partial, 2 not built</td></tr>
+              <tr><td>Unit tests</td><td>35 of 35 pass</td></tr>
+              <tr><td>Smoke test</td><td>34 of 34 checks pass</td></tr>
+              <tr><td><code>npm run build</code></td><td>Passes, with type checks and lint</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>What it did not finish, in its own log</h3>
+          <ul class="list">
+            <li><strong>Guest reschedule.</strong> A must-have. The page exists and says rescheduling is not available yet.</li>
+            <li><strong>Host cancel.</strong> A must-have, not built.</li>
+            <li><strong>The month calendar.</strong> The booking page shows a 7-day list instead, so the row is "partial".</li>
+            <li><strong>No screenshots, no 390 px or 1440 px check, no keyboard pass, no console check.</strong> It had no browser and wrote that every screen still fails those items of the skill's definition of done.</li>
+          </ul>
+          <p>It flagged one more thing: <code>npm audit</code> reports high-severity advisories in the PostCSS copy inside Next and in zod, and both fixes are major upgrades. It logged them instead of switching versions halfway through. I ran the audit myself and got the same two.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="score">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Score</span><div>
+          <h2>Where it stands: 55.4 out of 100</h2>
+        </div></div>
+        <div class="col">
+          <p>I ran the pack's own <code>parity.py</code> on the updated <code>features.csv</code>. I did not run the <code>/replica-diff</code> skill itself; there were no screenshots for its layout half to compare.</p>
+          <pre><code>{parity}</code></pre>
+          <p>That is a fair picture. The core loop works, the booking page is close, and the parts a host uses after a booking lands (cancel, reschedule, details) are mostly not there. You can load the same file into the <a href="/parity/">parity calculator</a> to see each row. Note the counting: <code>parity.py</code> says 18 of 22 must-haves are done and 4 are not, because it counts a "partial" must-have as not done.</p>
+          <p>So "start to finish" here means recon to a first working build. Backend, test, diff, brand, launch and deploy were not run. Payments, calendar sync and email delivery would all need outside services and keys, which this build ruled out on purpose.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="checked">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">07 / Checked</span><div>
+          <h2>What I checked myself</h2>
+          <p>Ten of the runs' claims, against my own runs, Python's time zone data and the live Node and SQLite docs.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Claim</th><th>How I checked</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>35 of 35 unit tests pass</td><td>Ran <code>npm test</code></td><td>Confirmed</td></tr>
+              <tr><td>The build passes</td><td>Ran <code>npm run build</code></td><td>Confirmed</td></tr>
+              <tr><td>34 of 34 smoke checks pass</td><td>Ran <code>npm run smoke</code></td><td>Confirmed</td></tr>
+              <tr><td>36 contrast pairs, 0 AA failures</td><td>Ran the pack's <code>contrast.py</code> on its tokens</td><td>Confirmed</td></tr>
+              <tr><td>The original's name appears nowhere in the app's code or copy</td><td>Searched the app folder for it</td><td>Confirmed, no matches</td></tr>
+              <tr><td><code>node:sqlite</code> works without a flag from Node 22.13</td><td>Node's v22 docs: unflagged in v22.13.0, still marked as in active development</td><td>Confirmed</td></tr>
+              <tr><td>SQLite has no exclusion constraints, hence triggers</td><td>SQLite's CREATE TABLE docs list only primary key, unique, not null, check and foreign key</td><td>Confirmed</td></tr>
+              <tr><td>2026 clock changes: New York 8 Mar and 1 Nov, London 29 Mar and 25 Oct</td><td>Python's zoneinfo</td><td>Confirmed</td></tr>
+              <tr><td>A 10:00 New York slot shows as 16:00 for a Berlin guest</td><td>Python's zoneinfo, for a December date</td><td>Confirmed</td></tr>
+              <tr><td><code>npm audit</code> flags PostCSS inside Next and zod as high</td><td>Ran <code>npm audit --omit=dev</code></td><td>Confirmed</td></tr>
+            </tbody>
+          </table></div>
+          <p>10 of 10 held. What I could not check: the app in a real browser. Starting the clone's server for screenshots was declined in this unattended run, so I did not start it another way. There are no screenshots of Quietslot on this page, and nobody has looked at its layout yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="watch">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">08 / Watch</span><div>
+          <h2>What to watch for</h2>
+        </div></div>
+        <div class="col">
+          <h3>Missing screenshots carry all the way down</h3>
+          <p>The recon run had no browser, so design had nothing to measure, build had nothing to compare with, and diff has no layout half. If you want the clone to look like the app it maps, take the reference screenshots at recon time.</p>
+
+          <h3>Answer the questions, or the defaults pick for you</h3>
+          <p>Without my "laptop only" answer, the architect's defaults are Supabase or Neon, Stripe, Resend and Vercel. That is four accounts and four sets of keys before the slice runs.</p>
+
+          <h3>Locked-down runs refuse chained commands</h3>
+          <p>In <code>dontAsk</code> mode, <code>Bash(python3:*)</code> allows <code>python3 x.py</code> but not <code>python3 x.py &amp;&amp; cat y</code>. The design run lost three commands that way and worked around them. Say "one command per call" in the prompt.</p>
+
+          <h3>Big builds stop where they stop</h3>
+          <p>"Build the slice plus what you can finish properly" got the slice and most of milestone 2, then an honest list of what was left. Read the build log before trusting the feature matrix: "partial" rows hide real gaps.</p>
+
+          <h3>Dependencies age fast</h3>
+          <p>The run pinned Next 15 and zod 3, and both had high-severity advisories on the day. Run <code>npm audit</code> before you build on top.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">09 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>One run of each skill, on one recon map, with one model, on macOS with Node 22. Language models vary from run to run; a second run would give a different app.</li>
+          <li>Replica skill 1.0.0 at commit <code>77c9436</code>, copied into a throwaway project. Times, turns, refused commands and costs come from Claude Code's own log of each run.</li>
+          <li>The input was the recon map from the 7 Dec 2026 run on Cal.com's public pages. The entrepreneur fixes from 8 Dec were not fed in.</li>
+          <li>My user-level settings and MCP servers were kept out. No account was created anywhere, nothing was deployed, and no outside service was called by the app.</li>
+          <li>The ten claims in section 07 were checked on {checked}. I did not read all 5,900 lines of code.</li>
+          <li>Not done: <code>/replica-backend</code>, <code>/replica-test</code>, <code>/replica-diff</code> (only its <code>parity.py</code>), <code>/replica-brand</code>, <code>/replica-launch</code>, <code>/replica-deploy</code>. No screenshots of the clone, no browser checks of it.</li>
+          <li>The clone's source code is not published. Cal.com is named only to describe this test. This site has no connection to Cal.com.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 20px; max-width: 42rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .callout { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 20px 22px; }
+  .callout p { margin: 0 0 12px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .steps { padding-left: 22px; }
+  .steps li { color: var(--text-2); margin-bottom: 14px; max-width: 42rem; }
+  .steps strong, .col p strong, .list strong, .callout strong { color: var(--text); font-weight: 500; }
+  .list { padding-left: 20px; }
+  .list li { color: var(--text-2); margin-bottom: 10px; max-width: 42rem; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  pre { overflow-x: auto; }
+  @media (max-width: 1100px) { .col { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

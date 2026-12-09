@@ -1,0 +1,61 @@
+feature,area,priority,original,clone,notes
+Sign up with username email and password,onboarding,must,yes,yes,S01; username becomes the public URL. Build 2026-12-09: email + password + link name; browser zone sent in a hidden field. No Google/SSO (local auth by design)
+Onboarding: name username and time zone,onboarding,must,yes,yes,S02 step 2; time zone detected from the browser. Build: live URL preview; also moves the starter schedule to the confirmed zone. Native select (no search yet)
+Default schedule created on sign-up (Mon-Fri 9-5),availability,must,yes,yes,API default when availability is omitted. Build: plus a 30-min starter meeting type; one transaction
+Edit weekly hours per day with toggle and time ranges,availability,must,yes,yes,S08. Build: 15-min steps; day toggle is a native checkbox (Radix Switch not wired yet)
+Several time ranges per day,availability,must,yes,yes,S08 + and x buttons. Build: client and server reject overlaps and reversed blocks per day
+Schedule time zone,availability,must,yes,yes,S08 time zone select; IANA string. Build: validated against Intl; native select (searchable combobox is later polish)
+Create an event type (title slug length description),event types,must,yes,yes,S04. Build: inline form on S03 (not yet a dialog); URL follows the title until edited; duplicate URL error
+Event type list with copy-link,event types,must,yes,yes,S03. Build: copy with live-region announcement and selectable fallback; Preview link
+Edit event type settings and save,event types,must,yes,yes,S05 Setup tab. Build: Setup only (other tabs are M3); delete has no confirm dialog yet
+Location: in person address or meeting link,event types,must,yes,yes,Two location types are enough for the core loop. Build: link must be http(s)
+Public booking page at /username/slug,booking page,must,yes,yes,S18
+Month calendar with available days and slot list,booking page,must,yes,partial,S18 computed from the schedule and bookings. Build: 7-day list with earlier/later navigation (the M1 plan); month calendar grid not built
+Guest time zone detection and selector,booking page,must,yes,yes,S18; pricing lists auto time zone detection. Build: ?tz= from the browser on first load; native select
+Booking form with name email and notes,booking page,must,yes,yes,S19
+Book a slot as a guest without an account,booking page,must,yes,yes,F05. Build: request key makes a double submit return the same booking
+Prevent double booking (slot taken on submit),booking page,must,yes,yes,S19 error state; DB constraint. Build: BEGIN IMMEDIATE + engine re-check + overlap trigger; proven by unit test and HTTP smoke test (second tab)
+Booking confirmation page,booking page,must,yes,yes,S20. Build: accepted / pending / cancelled / declined / moved / past states
+Guest can reschedule from a link,booking page,must,yes,no,F06; new booking linked by rescheduled_from_uid. Build: /reschedule/[uid] is a stub that says so
+Guest can cancel from a link with optional reason,booking page,must,yes,yes,F07 S21. Build: refused for past or already-cancelled meetings
+Bookings list with Upcoming Past and Canceled tabs,bookings,must,yes,yes,S10. Build: grouped by day in the host's zone; rows open the S20 page (no S11 sheet yet)
+Host can cancel a booking,bookings,must,yes,no,S11 S12
+Confirmation email to host and guest with reschedule and cancel links,notifications,must,yes,partial,S24; console or dev mailbox is fine at first. Build: outbox + /dev/outbox with .ics; cancel link yes; reschedule link left out until reschedule exists
+Public profile page listing event types,booking page,should,yes,yes,S17. Build: hidden types left off
+Date overrides (custom hours or unavailable all day),availability,should,yes,no,S09. Build: slot engine supports them (tested); no editor
+Copy times to other days,availability,should,yes,no,S08 popover
+Several schedules with a default,availability,should,yes,no,S07; event type picks one via schedule_id. Build: S07 lists schedules with the Default badge; no create/switch
+Buffer time before and after meetings,event types,should,yes,no,Limits & buffers tab. Build: engine supports (tested); no UI
+Minimum notice,event types,should,yes,no,Minutes hours or days. Build: engine supports (tested); no UI
+Limit future bookings (rolling window),event types,should,yes,no,Calendar days business days or range. Build: engine supports calendar days (tested); no UI
+Custom booking questions,event types,should,yes,no,S06; responses stored as JSON keyed by identifier
+Hide an event type from the profile,event types,should,yes,partial,S03 hidden toggle. Build: checkbox in the S05 editor + badge on S03; no toggle on the list row
+Requires confirmation (pending bookings),event types,should,yes,no,Unconfirmed tab plus Confirm/Reject (F09)
+Host reschedules a booking,bookings,should,yes,no,S11 Reschedule booking
+Host requests a reschedule,bookings,should,yes,no,Cancels the booking and emails the guest a rebook link
+Booking details sheet,bookings,should,yes,no,S11 Info tab
+Cancellation and reschedule emails,notifications,should,yes,partial,S24. Build: guest-cancel emails to both sides; no reschedule emails
+.ics attachment and add-to-calendar links,notifications,should,yes,partial,S20 S24. Build: .ics on emails and a download on S20; no Google/Outlook web links
+Connect Google Calendar to read busy times,integrations,should,yes,no,S13 F10; OAuth + free/busy
+Write bookings to the connected calendar,integrations,should,yes,no,Add events to; update or delete on reschedule or cancel
+Multiple duration options,event types,could,yes,no,Guest picks the length on S18
+Slot interval separate from length,event types,could,yes,no,slot_interval. Build: engine takes intervalMinutes; no column or UI
+Booking frequency limits per day week month,event types,could,yes,no,booking_limits
+Disable cancelling or rescheduling per event type,event types,could,yes,no,Also hides the links in emails
+Seats (group bookings),event types,could,yes,no,Conflicts with attendee-address location
+Recurring events,event types,could,yes,no,Paid tier on Cal.com; up to 32 occurrences
+Private single-use links,sharing,could,yes,no,Expire by uses or date
+Booker layouts week and column,booking page,could,yes,no,Month is enough for the must rows
+12h/24h toggle on the booking page,booking page,could,yes,no,Build: times follow the host's 12/24h setting (default 24h); no guest toggle
+Bookings filters with date presets,bookings,could,yes,no,S10 filter pills
+Email reminders before the meeting,notifications,could,yes,no,Workflows on Cal.com; needs a job scheduler
+Mark attendee as no-show,bookings,could,yes,no,S11
+Cal.com brand logo and copy,brand,skip,yes,skip,Not ours; replica-brand makes a new one
+App Store with 100+ partner integrations,integrations,skip,yes,skip,Partner network; build one calendar adapter instead
+Cal Video hosted video with recordings and transcripts,integrations,skip,yes,skip,Infrastructure; use a meeting link or Jitsi URL
+Teams round-robin collective and managed events,team,skip,yes,skip,Paid tier outside the agreed slice
+Routing forms,team,skip,yes,skip,Paid tier outside the agreed slice
+Insights analytics,analytics,skip,yes,skip,Paid tier outside the agreed slice
+Cal.ai phone agent Discover marketplace and Events,other,skip,yes,skip,Separate products
+Premium usernames on the cal.com namespace,onboarding,skip,yes,skip,Their namespace
+SSO SCIM and compliance certifications,security,skip,yes,skip,Organization tier and audits; not a feature you can rebuild
