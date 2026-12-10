@@ -1,0 +1,327 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const title = 'sweep.py: the Replica skill rebrand sweep, tested on a real clone';
+const description =
+  'I ran sweep.py on a real booking-app clone and planted 14 leftovers of the original. What it caught, what it missed (8-digit hex, rgb(), build folders, big files), why "Cal" is a bad search term, and how /replica-brand handled it.';
+const checked = '10 Dec 2026';
+const basic = `python3 sweep.py . --avoid "Cal.com" --domains cal.com
+python3 sweep.py . --config replica/brand.json        # same, from the brand file
+python3 sweep.py . --config replica/brand.json --json # machine-readable hits`;
+const clean = `$ python3 sweep.py . --avoid "Cal.com" --domains cal.com
+Clean. Nothing of the original's name, domain or colours found.
+$ echo $?
+0`;
+const short = `$ python3 sweep.py . --avoid "Cal"
+name    Cal   app/.gitignore:36  # local database (recreated by migrations + \`npm run seed\`)
+name    Cal   app/lib/slots.ts:84  const local = DateTime.fromObject(
+name    Cal   app/app/(app)/settings/calendars/page.tsx:8  title="Calendars"
+path    Cal   app/app/(app)/settings/calendars/  folder name
+... 60 more
+64 hits (name 63, path 1). Replace every one before you launch.`;
+const brandJson = `{
+  "avoid":   ["Cal.com", "Cal Com", "Cal Video", "Cal Dot Com"],
+  "domains": ["cal.com", "cal.video", "cal.dev"],
+  "colors":  ["#0b6bdb"]
+}`;
+const prompt = `Use the replica-brand skill, but only Step 6 (the sweep). The clone in
+app/ is already named "Quietslot" ... skip Steps 1 to 5.
+
+The original app is Cal.com (domain cal.com; its video product is called
+"Cal Video"). One blue from cal.com's public CSS that must not survive is
+#0b6bdb.
+
+1. Write replica/brand.json. Think about every form the original's name
+   can take in code (identifiers, CSS classes, file names).
+2. Run the sweep from the project root.
+3. Fix every real leftover in app/. Do not change behaviour beyond that.
+4. Re-run until it says clean. Then look for leftovers the sweep cannot
+   see (binary files, colour formats it does not match, skipped folders,
+   very large files) and report them.
+5. Write a short "Sweep" section in replica/brand.md.`;
+const command = `claude -p "$(cat prompt.txt)" \\
+  --setting-sources project,local --strict-mcp-config \\
+  --no-session-persistence --permission-mode dontAsk \\
+  --allowedTools "Read Write Edit Glob Grep Bash(ls:*) Bash(cat:*) Bash(python3:*)
+                  Bash(grep:*) Bash(find:*) Bash(file:*) Bash(strings:*)" \\
+  --max-turns 80 --output-format stream-json --verbose > run.jsonl`;
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Run notes · run on {checked}</p>
+      <h1>sweep.py, tested on a real clone</h1>
+      <p class="lede">
+        <code>sweep.py</code> is the small script in <code>/replica-brand</code> that looks for anything of the original
+        app left in your clone: its name, its domains, its colours. <code>/replica-deploy</code> will not ship until it
+        exits clean. I ran it on the booking-app clone from the <a href="/booking-clone/">build walkthrough</a>, then
+        planted 14 leftovers in a copy to see which ones it catches. It is fast and does what it says, but a clean result
+        does not mean nothing is left.
+      </p>
+      <dl class="facts">
+        <div><dt>Script</dt><dd class="mono">177 lines, Python 3</dd></div>
+        <div><dt>Time on the clone</dt><dd class="mono">0.2 s</dd></div>
+        <div><dt>Planted leftovers caught</dt><dd class="mono">6 / 14, or 9 / 14</dd></div>
+        <div><dt>Its own tests</dt><dd class="mono">5 / 5 pass</dd></div>
+      </dl>
+      <p class="note">"9 / 14" is with one extra name form in the avoid list, explained in section 04. The script only reads files. It changes nothing.</p>
+      <div class="downloads">
+        <a class="btn btn-secondary btn-sm" href="/files/quietslot-brand.json" download>brand.json from the skill run · 1 KB</a>
+      </div>
+    </div>
+
+    <section id="what">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / What it does</span><div>
+          <h2>What the sweep looks for, and what it skips</h2>
+          <p>From reading <code>replica-brand/sweep.py</code> at commit <code>77c9436</code>. It uses the Python standard library only.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{basic}</code></pre>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Looks for</th><th>How</th></tr></thead>
+            <tbody>
+              <tr><td>Names (<code>--avoid</code>)</td><td>Case-insensitive, anywhere in a line, including inside identifiers. Words in a name may be joined by nothing, a space, <code>_</code> or <code>-</code>, so <code>"Acuity Scheduling"</code> also finds <code>AcuitySchedulingSync</code></td></tr>
+              <tr><td>Domains (<code>--domains</code>)</td><td>Plain case-insensitive text match, so <code>cal.com</code> also matches <code>app.cal.com</code></td></tr>
+              <tr><td>Colours (<code>--colors</code>)</td><td>Hex only, 3 or 6 digits, any case. <code>#06f</code> matches <code>#0066ff</code></td></tr>
+              <tr><td>File and folder names</td><td>Checked against names only, not domains or colours</td></tr>
+            </tbody>
+          </table></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Skips</th><th>Detail</th></tr></thead>
+            <tbody>
+              <tr><td>Folders</td><td><code>.git</code>, <code>node_modules</code>, <code>.next</code>, <code>dist</code>, <code>build</code>, <code>out</code>, <code>coverage</code>, <code>.cache</code>, <code>venv</code> and a few more, <strong>at any depth</strong></td></tr>
+              <tr><td><code>replica/</code></td><td>Only at the top level, where the original's name belongs. <code>--include-replica</code> checks it too</td></tr>
+              <tr><td>Lock files</td><td><code>package-lock.json</code>, <code>yarn.lock</code>, <code>pnpm-lock.yaml</code> and others</td></tr>
+              <tr><td>Binary files</td><td>By extension (images, fonts, PDFs, video) or a zero byte in the first 4 KB. SVG is read as text</td></tr>
+              <tr><td>Large files</td><td>Anything over 2 MB, without a warning</td></tr>
+            </tbody>
+          </table></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Exit code</th><th>Means</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>Clean</td></tr>
+              <tr><td>1</td><td>At least one hit. Each is listed with its kind, file and line</td></tr>
+              <tr><td>2</td><td>Nothing to look for, or the config file could not be read. I checked both</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="clean">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / The clone</span><div>
+          <h2>On the real clone: clean</h2>
+          <p>The test project is "Quietslot", the local booking app built on 9 Dec from a recon of Cal.com. I copied the whole project to a throwaway folder and ran the script there, never on the original.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{clean}</code></pre>
+          <ul class="list">
+            <li><strong>Speed.</strong> 0.2 seconds. The copy holds 23,631 files, almost all in <code>node_modules</code>. The script read 90 text files.</li>
+            <li><strong>The planning folder.</strong> With <code>--include-replica</code> it reports 90 hits (45 name, 45 domain), all in <code>replica/</code>: the recon map and plans quote the original by name, as they should. That is why the folder is skipped by default.</li>
+            <li><strong>Colours.</strong> I took the ten most frequent hex colours from cal.com's public home page and its main stylesheet and swept for all ten. Clean: the clone's palette shares none of them.</li>
+          </ul>
+          <p>That matches what the build run said: no original name in the app. But the build had been told never to use the name, so this was the easy case.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="short">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Short names</span><div>
+          <h2>Why <code>--avoid "Cal"</code> is useless</h2>
+          <p>Names match anywhere inside a word. That is what makes it catch <code>CalendlyEmbed</code>, and it is also its weak spot with short names.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{short}</code></pre>
+          <p>All 64 hits are false. Counting the lines each word appears on, the most common were <code>local</code> (17), <code>calendar</code> (10), <code>CalendarX</code> (8, an icon name), <code>CalendarCheck</code> (5), <code>localhost</code>, <code>CalendarClock</code> and <code>call</code> (4 each), and even <code>scale</code> (3). With that much noise, a real leftover is easy to miss, and the exit code is 1 forever, so the deploy gate never opens.</p>
+          <p>Longer forms have the same problem on a smaller scale. <code>"Cal com"</code> catches <code>calcom</code>, <code>CalCom</code> and <code>cal-com</code>, but it also flagged a variable I planted called <code>localComponent</code> (lo<strong>calCom</strong>ponent).</p>
+          <p><strong>What to do:</strong> list the full name and its code forms, never a short stem. If the brand really is a common word, search for it as a whole word yourself, for example <code>grep -rnw Cal app/</code>, and keep it out of <code>brand.json</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="planted">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Planted</span><div>
+          <h2>14 planted leftovers: what it caught</h2>
+          <p>In a second copy of the clone I planted 14 leftovers of the kinds that slip through in real projects. Then I swept with two configs. Config A is what most people would write. Config B adds one more name form.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>Config A  avoid: Cal.com, Cal Video           domains: cal.com   colors: #0b6bdb
+Config B  avoid: Cal.com, Cal com, Cal Video  domains: cal.com   colors: #0b6bdb</code></pre>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Planted</th><th>Config A</th><th>Config B</th></tr></thead>
+            <tbody>
+              <tr><td>Comment <code>// Powered by Cal.com</code></td><td>Caught</td><td>Caught</td></tr>
+              <tr><td>URL <code>https://app.cal.com/signup</code></td><td>Caught</td><td>Caught</td></tr>
+              <tr><td><code>&lt;text&gt;Cal.com&lt;/text&gt;</code> inside an SVG logo</td><td>Caught</td><td>Caught</td></tr>
+              <tr><td><code>"calvideo"</code> (from "Cal Video")</td><td>Caught</td><td>Caught</td></tr>
+              <tr><td><code>#0b6bdb</code></td><td>Caught</td><td>Caught</td></tr>
+              <tr><td><code>#0B6BDB</code> (upper case)</td><td>Caught</td><td>Caught</td></tr>
+              <tr><td>Identifier <code>calcomEmbedUrl</code></td><td>Missed</td><td>Caught</td></tr>
+              <tr><td>File name <code>CalComBadge.tsx</code></td><td>Missed</td><td>Caught</td></tr>
+              <tr><td>CSS class <code>cal-com</code></td><td>Missed</td><td>Caught</td></tr>
+              <tr><td><code>#0b6bdbcc</code> (8-digit hex, with transparency)</td><td>Missed</td><td>Missed</td></tr>
+              <tr><td><code>rgb(11, 107, 219)</code> (same blue)</td><td>Missed</td><td>Missed</td></tr>
+              <tr><td>"Cal.com" in <code>lib/build/legacy.ts</code></td><td>Missed</td><td>Missed</td></tr>
+              <tr><td>"Cal.com" in a 2.1 MB JSON file</td><td>Missed</td><td>Missed</td></tr>
+              <tr><td>"Cal.com" inside a PNG</td><td>Skipped</td><td>Skipped</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>6 of 14 with config A, 9 of 14 with config B.</strong> The five it never catches are by design or by its pattern:</p>
+          <ul class="list">
+            <li><strong>8-digit hex and <code>rgb()</code>.</strong> The colour pattern only knows <code>#abc</code> and <code>#aabbcc</code>. A brand colour written with transparency, or as <code>rgb()</code>, <code>hsl()</code> or <code>oklch()</code>, passes.</li>
+            <li><strong>Any folder called <code>build</code>.</strong> The skip list is meant for build output, but it applies at every depth, so <code>lib/build/</code>, <code>scripts/build/</code> or <code>src/out/</code> are never read. The same goes for <code>dist</code>, <code>out</code> and <code>coverage</code>.</li>
+            <li><strong>Files over 2 MB</strong> are skipped with no message. Seed data and big JSON fixtures are where old names hide.</li>
+            <li><strong>Images.</strong> A logo, favicon or social image with the original's name in it is binary. The skill says to check those by eye, and that is the only check there is.</li>
+          </ul>
+          <p>Also worth knowing: if you keep <code>brand.json</code> anywhere except <code>replica/</code>, the sweep flags the config file itself, because it contains every name it looks for. Keep it at <code>replica/brand.json</code>, as the skill says.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="skill">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / The skill</span><div>
+          <h2>What <code>/replica-brand</code> did with the same 14</h2>
+          <p>The script is only half of Step 6. The skill also tells Claude to fix what it finds and check by eye. So I gave a fresh copy of the planted clone to the skill, headless, with Steps 1 to 5 skipped because the clone already had a name and palette.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{prompt}</code></pre>
+          <pre><code>{command}</code></pre>
+          <dl class="facts facts-run">
+            <div><dt>Time</dt><dd class="mono">2 min 31 s</dd></div>
+            <div><dt>Cost estimate</dt><dd class="mono">$0.98</dd></div>
+            <div><dt>Turns</dt><dd class="mono">48</dd></div>
+            <div><dt>Commands refused</dt><dd class="mono">4</dd></div>
+          </dl>
+          <p>It wrote this <code>brand.json</code> (notes field removed here; the full file is the download at the top):</p>
+          <pre><code>{brandJson}</code></pre>
+          <p>It added <code>"Cal Com"</code> on its own, with a note that the sweep joins words with optional separators, and left plain "Cal" out because it "would match calendar, local and cancel". It then searched for <em>Cal</em> as a whole word by hand.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Result</th><th>Count</th></tr></thead>
+            <tbody>
+              <tr><td>Hits on its first sweep</td><td>12, covering 9 of the 14 planted leftovers</td></tr>
+              <tr><td>Found by hand, beyond the sweep</td><td>The other 5: the 8-digit hex, the <code>rgb()</code>, the file in <code>lib/build/</code>, the 2.1 MB file, and the PNG</td></tr>
+              <tr><td>Fixed</td><td>12 of 14. Colours now use the clone's own accent token; names and links replaced or removed</td></tr>
+              <tr><td>Left for me</td><td>2: <code>CalComBadge.tsx</code> and the PNG both needed deleting, and <code>rm</code> was not on its allowed list. It said so instead of working around it</td></tr>
+              <tr><td>Final sweep</td><td>Exit 1, one hit: the file name <code>CalComBadge.tsx</code></td></tr>
+              <tr><td>Other files changed</td><td>None. I compared the folder with the planted copy afterwards</td></tr>
+            </tbody>
+          </table></div>
+          <p>The four refused commands all started with <code>cd</code> and chained several commands, which the allowed list did not cover. Two were the <code>rm</code> calls. It also wrote a small byte-scanning helper script to Claude Code's temporary scratch folder, outside the project, to check the binary files and the skipped <code>.next/</code> folder. If you lock a run down to one folder, allow-listing <code>Write</code> without a path does not do that.</p>
+          <p>Its <code>brand.md</code> "Sweep" section lists every hit, every fix, what the sweep cannot see, and what it did not check: <code>node_modules</code>, and the favicon, app icon and email templates by eye, because none of them exist yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="checked">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Checked</span><div>
+          <h2>Did the skill run's claims hold up?</h2>
+          <p>I checked ten things it reported, against the files and the live sites.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Claim</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>First sweep found 12 hits</td><td>Held. I re-ran its <code>brand.json</code> on the planted copy</td></tr>
+              <tr><td>One hit left at the end, <code>CalComBadge.tsx</code></td><td>Held. Exit 1, that single hit</td></tr>
+              <tr><td>The sweep misses 8-digit hex</td><td>Held, same as my own test</td></tr>
+              <tr><td>The sweep misses <code>rgb()</code></td><td>Held</td></tr>
+              <tr><td>The sweep skips every folder named <code>build</code></td><td>Held, in the code and in my test</td></tr>
+              <tr><td>The sweep skips files over 2 MB</td><td>Held</td></tr>
+              <tr><td>The fake PNG is 17 bytes</td><td>Held</td></tr>
+              <tr><td>The accent token it used exists in the clone</td><td>Held. <code>--qs-color-accent</code> is defined in the clone's tokens file</td></tr>
+              <tr><td><code>cal.video</code> belongs to the original</td><td>Held. The live site's title is "Cal Video"</td></tr>
+              <tr><td><code>cal.dev</code> belongs to the original</td><td>Not confirmed. It resolved to 127.0.0.1 on {checked}, so there was nothing to check. Harmless in an avoid list, but a guess</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>9 of 10 held.</strong> I also ran the repo's own tests for the script, <code>tests/test_sweep.py</code>: 5 of 5 pass on Python 3.12. They cover names inside identifiers, file names, domains, colours, short hex, the skip rules and the exit codes. They do not cover any of the five misses above.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tips">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">07 / Use it well</span><div>
+          <h2>How to get a sweep you can trust</h2>
+        </div></div>
+        <div class="col">
+          <ol class="steps">
+            <li><strong>List the name the way code writes it.</strong> Add a spaced version (<code>"Cal com"</code>) as well as the display name (<code>"Cal.com"</code>), so <code>calcom</code>, <code>CalCom</code> and <code>cal-com</code> are caught. Add product names too, like "Cal Video".</li>
+            <li><strong>Never list a short stem.</strong> If the name is a common word or word part, search for it as a whole word yourself.</li>
+            <li><strong>Grep the colour in other formats.</strong> For each brand colour, search for its <code>rgb()</code> values and its 8-digit hex form as well, for example <code>grep -rniE "0b6bdb|11, ?107, ?219" app/ --exclude-dir=node_modules</code>.</li>
+            <li><strong>Check folders the sweep skips.</strong> If your source has a folder named <code>build</code>, <code>out</code>, <code>dist</code> or <code>coverage</code>, grep it yourself.</li>
+            <li><strong>Find big text files.</strong> <code>find . -size +2M -not -path "*/node_modules/*"</code> lists what the sweep never read.</li>
+            <li><strong>Open every image.</strong> Favicon, app icon, social image, email images, screenshots in the README.</li>
+            <li><strong>Keep <code>brand.json</code> in <code>replica/</code></strong>, or the config file flags itself.</li>
+          </ol>
+          <p>A clean sweep is required before <code>/replica-deploy</code> will ship, but it is a floor, not proof. The legal side, including trademarks and look-alike designs, is on the <a href="/safety/">safety and legal page</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">08 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li><code>sweep.py</code> from Replica skill 1.0.0 at commit <code>77c9436</code> (upstream had not moved on {checked}), run with Python 3.12 on macOS.</li>
+          <li>All runs were on throwaway copies of the 9 Dec clone, outside this site's project. The original clone was not changed. The 14 leftovers were planted by me, not found in the wild: the clone itself was clean.</li>
+          <li>The skill run was one headless run of <code>/replica-brand</code> Step 6 only, with Claude Code 2.1.335 and claude-opus-5-5, skills copied into the project, my user-level settings and MCP servers kept out. Time, turns, refusals and cost come from Claude Code's own log. A second run could differ.</li>
+          <li>Steps 1 to 5 of <code>/replica-brand</code> (name checks, palette, logo brief, voice) were not run. No trademark, domain or store checks were done.</li>
+          <li>The cal.com colours came from its public home page and stylesheet, fetched once. I did not log in anywhere. <code>#0b6bdb</code> is one blue from that stylesheet, used as a test value; I am not saying it is Cal.com's official brand colour.</li>
+          <li>The clone's source code is not published. Cal.com is named only to describe this test. This site has no connection to Cal.com.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 20px; max-width: 42rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .steps { padding-left: 22px; }
+  .steps li { color: var(--text-2); margin-bottom: 14px; max-width: 42rem; }
+  .steps strong, .col p strong, .list strong { color: var(--text); font-weight: 500; }
+  .list { padding-left: 20px; }
+  .list li { color: var(--text-2); margin-bottom: 10px; max-width: 42rem; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  pre { overflow-x: auto; }
+  @media (max-width: 1100px) { .col { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

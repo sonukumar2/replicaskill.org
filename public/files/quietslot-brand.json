@@ -1,0 +1,23 @@
+{
+  "name": "Quietslot",
+  "avoid": [
+    "Cal.com",
+    "Cal Com",
+    "Cal Video",
+    "Cal Dot Com"
+  ],
+  "domains": [
+    "cal.com",
+    "cal.video",
+    "cal.dev"
+  ],
+  "colors": [
+    "#0b6bdb"
+  ],
+  "notes": {
+    "Cal Com": "the sweep joins words with optional space/_/-, so this catches calcom, CalCom, cal-com, cal_com, @calcom/* and calComBadge style identifiers and file names",
+    "Cal Video": "catches CalVideo, cal-video, cal_video, calVideoUrl",
+    "Cal Dot Com": "catches spelled-out forms like calDotCom, cal_dot_com",
+    "why not plain 'Cal'": "would match calendar, calendars, local, cancel… Bare 'Cal' as a brand word is checked by hand instead, see brand.md"
+  }
+}
