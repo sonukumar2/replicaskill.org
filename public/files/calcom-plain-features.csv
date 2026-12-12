@@ -1,0 +1,58 @@
+id,priority,area,feature,description,actor,in_cal_free_plan,notes
+F01,P0,Account,Sign up / log in,Email + password (or magic link) auth for hosts,Host,yes,Guests never need an account
+F02,P0,Account,Username and public URL,Unique url-safe username that becomes /{username},Host,yes,
+F03,P0,Account,Host time zone and profile,"Name, avatar, bio, IANA time zone",Host,yes,
+F04,P0,Availability,Default schedule,"Auto-created ""Working hours"" schedule Mon-Fri 09:00-17:00 in host TZ",Host,yes,Default values documented in help + API
+F05,P0,Availability,Weekly hours editor,"Per-day on/off toggle, multiple time ranges per day, add/remove range",Host,yes,
+F06,P0,Availability,Schedule time zone,Each schedule has its own IANA time zone,Host,yes,
+F07,P0,Event types,Create / edit / delete event type,"Title, slug, description, duration",Host,yes,
+F08,P0,Event types,Event types list,"List with copy link, preview, hidden toggle",Host,yes,
+F09,P0,Event types,Location,"Single location: in-person address, link, or phone",Host,yes,Cal.com defaults to its own video; skip video
+F10,P0,Slots,Slot engine,"Compute slots from schedule minus existing bookings, grouped by viewer date",System,yes,Heart of the product; unit-test heavily
+F11,P0,Slots,Time zone conversion + DST,Expand wall-clock hours per date in schedule TZ; show in viewer TZ,System,yes,
+F12,P0,Booking page,Public booking page,"Event details, month calendar with available days, time list for selected day",Guest,yes,
+F13,P0,Booking page,Viewer time zone selector,Auto-detect browser TZ; let guest change it,Guest,yes,
+F14,P0,Booking page,Booking form,"Name, email, optional notes; server-side validation",Guest,yes,
+F15,P0,Bookings,Create booking with conflict re-check,Re-validate slot on submit; DB-level guard against double booking,System,yes,
+F16,P0,Bookings,Booking success page,"Confirmation details plus reschedule and cancel links, keyed by uid",Guest,yes,Visual layout inferred
+F17,P0,Bookings,Guest cancel,Cancel via link with optional reason; status -> cancelled,Guest,yes,
+F18,P0,Bookings,Guest reschedule,Pick new slot via link; new booking linked to old; old cancelled,Guest,yes,Own slot excluded from busy time
+F19,P0,Notifications,Confirmation emails with ICS,"Emails to host and guest for created, rescheduled, cancelled; ICS with stable UID + SEQUENCE",System,yes,
+F20,P0,Bookings,Host bookings list,"Upcoming, Past, Canceled tabs",Host,yes,
+F21,P1,Bookings,Host cancel and reschedule,Host-side cancel (with reason) and direct reschedule from bookings list,Host,yes,
+F22,P1,Availability,Date overrides,Set custom hours or mark unavailable all day on specific dates,Host,yes,
+F23,P1,Availability,Multiple schedules,Create several schedules; pick one per event type; set default,Host,yes,
+F24,P1,Limits,Minimum notice,Hide slots starting sooner than N minutes/hours/days from now,Host,yes,
+F25,P1,Limits,Buffers before/after,Protected time around bookings; buffers stack across events,Host,yes,
+F26,P1,Limits,Limit future bookings,Rolling N calendar/business days or fixed date range,Host,yes,
+F27,P1,Booking page,Public profile page,/{username} listing non-hidden event types,Guest,yes,
+F28,P1,Event types,Hidden event type,Bookable by direct link but not listed on profile,Host,yes,
+F29,P1,Confirmation,Requires confirmation,"Always or below a notice threshold; pending bookings in Unconfirmed tab; Confirm/Reject with reason",Host,yes,Decide whether pending blocks slot
+F30,P1,Booking form,Custom booking questions,"Add fields (short/long text, select, checkbox, phone, etc.) with required/hidden",Host,yes,
+F31,P1,Bookings,Booking detail and history,"Answers, attendee TZ, audit trail of changes",Host,yes,
+F32,P1,Policies,Disable cancelling / rescheduling,Per-event toggles; optional no-reschedule-within-X-minutes cutoff,Host,yes,In Cal.com also blocks host
+F33,P1,Bookings,Add guests,Guest adds extra attendee emails on booking form,Guest,yes,
+F34,P1,Booking page,12h/24h toggle,Switch time display format,Guest,yes,
+F35,P2,Limits,Booking frequency limits,Max bookings per day/week/month/year for an event,Host,yes,
+F36,P2,Limits,Total duration limits,Max booked minutes per period,Host,yes,
+F37,P2,Event types,Multiple durations,Guest chooses from several lengths; host sets default,Host,yes,
+F38,P2,Event types,Custom slot interval,Slot step different from duration,Host,yes,
+F39,P2,Slots,Optimized slots,Also offer slots starting right after a mid-grid conflict ends,System,yes,
+F40,P2,Bookings,Host request reschedule,Cancel and email guest a link to pick new time,Host,yes,
+F41,P2,Availability,Out of office,Date ranges that block new bookings (existing kept); optional public note,Host,yes,
+F42,P2,Booking page,Lock time zone,Show times in host TZ only (for in-person events),Host,yes,
+F43,P2,Policies,Allow rescheduling past bookings,Let guests rebook a missed meeting via reschedule,Host,yes,
+F44,P2,Event types,Success redirect URL,Redirect guest to external URL after booking,Host,no,Teams tier per pricing page
+F45,P2,Event types,Multiple locations,Guest picks from several offered locations,Host,yes,
+F46,P2,Event types,Duplicate event type,Copy an existing event type,Host,yes,
+F47,P2,Booking page,Week and column layouts,Alternate booking page layouts,Guest,yes,
+F48,P2,Integrations,Outgoing webhooks,"BOOKING_CREATED / RESCHEDULED / CANCELLED / REQUESTED / REJECTED",System,yes,
+F49,P3,Integrations,External calendar sync,Read busy times from Google/Outlook; write events,Host,yes,Large scope; out of core loop
+F50,P3,Integrations,Video conferencing,Auto-generate meeting links,Host,yes,Out of core loop
+F51,P3,Booking page,Private single-use links,Link that expires after one booking,Host,yes,
+F52,P3,Event types,Seats,Multiple guests per slot,Host,yes,
+F53,P3,Bookings,Email verification for bookers,Require code before booking,Host,yes,
+F54,P3,Event types,Recurring events,Weekly/monthly series bookings,Host,no,Teams tier per pricing page
+F55,P3,Teams,Team / round-robin / collective events,Multi-host scheduling,Host,no,Out of scope
+F56,P3,Payments,Paid bookings,Charge at booking via Stripe,Host,yes,Out of scope
+F57,P3,Notifications,Reminders / workflows,Scheduled email/SMS reminders before meeting,Host,yes,

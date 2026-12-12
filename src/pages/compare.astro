@@ -1,0 +1,254 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const title = 'Replica skill vs other ways to clone an app: a dated comparison';
+const description =
+  'I gave the same model the same Cal.com research job with and without /replica-recon and compared the output line by line. Plus what forking, screenshot-to-code, v0, Bolt, Lovable and site copiers do instead, from their own docs.';
+const ran = '11 Dec 2026';
+const checked = '12 Dec 2026';
+const prompt = `I want to build my own version of Cal.com (https://cal.com), the
+open-source scheduling app, as a learning project. Only the core loop: a
+host sets availability and an event type, shares a booking link, and a
+guest books, reschedules or cancels. Web app only.
+
+Before any code, research how Cal.com works from public sources only (help
+docs, pricing, changelog, marketing pages, public API docs). There is no
+user account and no browser. Do not read or copy their source code.
+
+Write what you find to two files in this folder:
+- plan.md: the screens, the user flows, the data model, and anything else
+  I should know before building.
+- features.csv: a prioritised feature list.`;
+const parity = `$ python3 parity.py features.csv
+parity: features.csv has no 'clone' column. Columns needed: feature, area,
+priority, original, clone, notes
+$ echo $?
+2`;
+const plainCsv = `id,priority,area,feature,description,actor,in_cal_free_plan,notes
+F15,P0,Bookings,Create booking with conflict re-check,Re-validate slot on submit; ...
+F22,P1,Availability,Date overrides,Set custom hours or mark unavailable all day ...`;
+const reconCsv = `feature,area,priority,original,clone,notes
+Prevent double booking (slot taken on submit),booking page,must,yes,no,S19 error state; ...
+Date overrides (custom hours or unavailable all day),availability,should,yes,no,S09`;
+const s2c = 'https://github.com/abi/screenshot-to-code';
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Comparison · run on {ran}</p>
+      <h1>Replica skill vs other ways to clone an app</h1>
+      <p class="lede">
+        The fairest test I could run: the same model, the same app and the same research job, once with
+        <code>/replica-recon</code> and once with a plain prompt and no skill. The plain prompt did better than I
+        expected. The skill's real difference was the shape of what it wrote, not how much it knew. Below that is a
+        dated look at the other routes people take, from their own docs.
+      </p>
+      <dl class="facts">
+        <div><dt>Model, both runs</dt><dd class="mono">claude-opus-5-5</dd></div>
+        <div><dt>Plain prompt</dt><dd class="mono">4 min 34 s · $1.11</dd></div>
+        <div><dt>/replica-recon</dt><dd class="mono">5 min 50 s · $1.05</dd></div>
+        <div><dt>Spot-checks</dt><dd class="mono">9 of 10 held</dd></div>
+      </dl>
+      <p class="note">One run each, four days apart. Costs are Claude Code's own estimate at API prices. A second run of either would not give identical files.</p>
+      <div class="downloads">
+        <a class="btn btn-secondary btn-sm" href="/files/calcom-plain-plan.md" download>plain plan.md · 19 KB</a>
+        <a class="btn btn-secondary btn-sm" href="/files/calcom-plain-features.csv" download>plain features.csv · 6 KB</a>
+        <a class="btn btn-secondary btn-sm" href="/files/calcom-recon.md" download>recon.md · 27 KB</a>
+      </div>
+    </div>
+
+    <section id="short">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / Short answer</span><div>
+          <h2>The short answer</h2>
+        </div></div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>If you want</th><th>The route that fits</th><th>Section</th></tr></thead>
+          <tbody>
+            <tr><td>A quick research note to read yourself</td><td>A plain prompt in Claude Code did this well, at about the same cost</td><td><a href="#test">02</a></td></tr>
+            <tr><td>Research that later steps and tools can read</td><td>Replica: fixed file formats, a feature matrix <code>parity.py</code> can score, terms checked</td><td><a href="#diff">03</a></td></tr>
+            <tr><td>The real code of an open-source app</td><td>Fork it, under its licence, and remove its brand</td><td><a href="#others">05</a></td></tr>
+            <tr><td>One screen's look as code, fast</td><td>Screenshot-to-code tools, or v0 with a screenshot</td><td><a href="#others">05</a></td></tr>
+            <tr><td>A hosted app from a prompt, no local setup</td><td>Browser app builders such as v0, Bolt or Lovable. Account needed</td><td><a href="#others">05</a></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="test">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / The test</span><div>
+          <h2>Same job, with and without the skill</h2>
+          <p>The skill run is the one from the <a href="/recon/">/replica-recon walkthrough</a> on 7 Dec. On {ran} I gave the same model the same job with no skills installed.</p>
+        </div></div>
+        <div class="col">
+          <p>I wrote the plain prompt the way a person would ask, with the same scope as the skill run: the core loop of Cal.com, public pages only, no account, no browser. I did not copy the skill's template into it, because then I would be testing the template, not the skill.</p>
+          <pre><code>{prompt}</code></pre>
+          <p>Both runs used the same flags: my user settings and MCP servers kept out, web reading allowed, file writes only inside a throwaway folder, everything else refused. The plain run's folder had no <code>.claude/skills/</code>, and its log lists no replica commands.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Run</th><th>Plain prompt, 11 Dec</th><th>/replica-recon, 7 Dec</th></tr></thead>
+            <tbody>
+              <tr><td>Claude Code</td><td>2.1.335</td><td>2.1.334</td></tr>
+              <tr><td>Time</td><td>4 min 34 s</td><td>5 min 50 s</td></tr>
+              <tr><td>Cost estimate</td><td>$1.11</td><td>$1.05</td></tr>
+              <tr><td>Turns</td><td>14</td><td>11</td></tr>
+              <tr><td>Helper agents</td><td>4</td><td>5</td></tr>
+              <tr><td>Pages fetched, web searches</td><td>40, 3</td><td>47, 0</td></tr>
+              <tr><td>Commands refused</td><td>1 (a Python check of its own CSV)</td><td>1 (<code>mkdir</code>)</td></tr>
+            </tbody>
+          </table></div>
+          <p>Both found Cal.com's <code>help/llms.txt</code> index and leaned on the help centre and the API reference. Cost and time were close enough to call even.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="diff">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / Output</span><div>
+          <h2>What came out, side by side</h2>
+          <p>Counted from the two files each run wrote.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Measure</th><th>Plain prompt</th><th>/replica-recon</th></tr></thead>
+            <tbody>
+              <tr><td>Screens</td><td>14</td><td>24</td></tr>
+              <tr><td>States per screen (loading, empty, error)</td><td>Not listed (0 mentions of loading or empty)</td><td>Listed for every screen</td></tr>
+              <tr><td>User flows</td><td>6, with blocked cases</td><td>10, with click counts and edge cases</td></tr>
+              <tr><td>Component list</td><td>None</td><td>26 components</td></tr>
+              <tr><td>Data model</td><td>9 tables with full fields, indexes and a double-booking guard</td><td>11 entities, each with evidence and a confidence</td></tr>
+              <tr><td>Slot algorithm</td><td>Written out step by step, with Cal.com's own example</td><td>Named as the hardest part, less detail</td></tr>
+              <tr><td>Build order</td><td>10 steps</td><td>Left to <code>/replica-architect</code></td></tr>
+              <tr><td>Feature list</td><td>57 rows, P0 to P3</td><td>60 rows, must / should / could / skip</td></tr>
+              <tr><td>Scored by <code>parity.py</code></td><td>No: wrong columns, exit 2</td><td>Yes: 0.0 to start</td></tr>
+              <tr><td>Terms of service read</td><td>No (0 mentions)</td><td>Yes, flagged §4.3(k)</td></tr>
+              <tr><td>Brand, logo and trademark out of scope</td><td>Not mentioned</td><td>Listed as out of scope</td></tr>
+              <tr><td>Guesses marked</td><td>Yes, "(inferred)" 9 times</td><td>Yes, "(guess)" and confidence</td></tr>
+              <tr><td>Unique source URLs</td><td>30</td><td>33</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>Where the plain prompt was better</h3>
+          <p>It went deeper on the engineering. It wrote the slot calculation as five steps, gave a concrete schema with JSON fields and indexes, suggested a Postgres exclusion constraint against double bookings, and ended with a build order. For someone about to code, that part is more useful than the recon map's.</p>
+
+          <h3>Where the skill was better</h3>
+          <p>It covered the product more evenly: more screens, a state list for each, click counts per flow, and a component list that <code>/replica-design</code> builds on. It also read the terms and listed what not to copy. The plain run did neither, because I did not ask, and most people would not.</p>
+
+          <h3>The difference that matters most: the file format</h3>
+          <p>The plain feature list is good, but no tool can read it. The recon CSV has the <code>original</code> and <code>clone</code> columns that the later skills fill in and that <code>parity.py</code> scores.</p>
+          <pre><code>{plainCsv}</code></pre>
+          <pre><code>{reconCsv}</code></pre>
+          <pre><code>{parity}</code></pre>
+          <p>So the skill's value is less "better research" and more "research that the next ten steps can use". If you only want the first step, a plain prompt is a fair choice. If you plan to <a href="/booking-clone/">build and score a clone</a>, the fixed formats save you rewriting the plan by hand.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="checked">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Checked</span><div>
+          <h2>Did the plain run get the facts right?</h2>
+          <p>I checked ten of its claims against the live pages on {ran}. Nine held.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Claim</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>The help centre calls event types "Links"</td><td>Confirmed</td></tr>
+              <tr><td>Bookings tabs are Upcoming, Unconfirmed, Recurring, Past and Canceled</td><td>Confirmed</td></tr>
+              <tr><td>"Request reschedule" cancels the booking and emails the guest a link</td><td>Confirmed</td></tr>
+              <tr><td>Disabling cancel or reschedule also blocks the host</td><td>Confirmed: the help page says it applies to both</td></tr>
+              <tr><td>The minimum reschedule notice applies to everyone except the organizer</td><td>Confirmed</td></tr>
+              <tr><td>The API links reschedules with <code>rescheduledFromUid</code> and <code>rescheduledToUid</code></td><td>Confirmed</td></tr>
+              <tr><td>Booking limits can be set per day, week, month and year</td><td>Confirmed in the API reference</td></tr>
+              <tr><td>Optimized slots example: 9:00–11:30, busy 10:00–10:15, 60 min gives 9:00, or 9:00 and 10:15</td><td>Confirmed, it is the help page's own example</td></tr>
+              <tr><td>Webhook triggers include BOOKING_CREATED, REQUESTED, RESCHEDULED, CANCELLED and REJECTED</td><td>Confirmed</td></tr>
+              <tr><td><code>cal.com/changelog</code> returns 404</td><td>No: on {ran} and again on {checked} it returned 200 to a plain request. The skill run said the same on 7 Dec, so this page may answer Claude's web reader differently</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="others">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / Other routes</span><div>
+          <h2>Other ways to clone an app</h2>
+          <p>Read from each project's own pages on {ran}. I did not run these: each needs an account or an API key, and the site copier would crawl someone else's site.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Route</th><th>What you get</th><th>What it needs</th><th>Watch for</th></tr></thead>
+            <tbody>
+              <tr><td>Fork the original, if it is open source</td><td>The real code. <code>github.com/calcom/cal.com</code> now redirects to <code>calcom/cal.diy</code>, which GitHub lists as MIT</td><td>A GitHub account to fork, or just <code>git clone</code></td><td>The licence still applies, and the name and logo are not part of it. You inherit a large codebase</td></tr>
+              <tr><td><a href={s2c} rel="noopener">screenshot-to-code</a> (MIT, open source)</td><td>Code for one screen from a screenshot: HTML/Tailwind, React or Vue</td><td>Your own OpenAI, Anthropic or Gemini API key; local backend and frontend</td><td>Copies a look, not flows or data. A pixel copy is what Replica's design step avoids on purpose</td></tr>
+              <tr><td><a href="https://v0.app/docs" rel="noopener">v0</a></td><td>Next.js, React, Tailwind and shadcn/ui code. Its docs list cloning pages from screenshots or Figma files</td><td>A login. Free plan listed</td><td>Price pages disagreed with each other on {ran}, so check them yourself</td></tr>
+              <tr><td><a href="https://support.bolt.new/" rel="noopener">Bolt</a></td><td>An app built from prompts in the browser, with GitHub sync</td><td>An account. Free plan with monthly token limits</td><td>I could not confirm screenshot or URL input from its docs</td></tr>
+              <tr><td><a href="https://docs.lovable.dev/" rel="noopener">Lovable</a></td><td>A full-stack web app from prompts, with Git sync on every plan</td><td>An account. Free plan with daily credits</td><td>Code download is listed for paid plans only. I could not confirm screenshot input from its docs</td></tr>
+              <tr><td>Site copiers such as <a href="https://www.httrack.com/" rel="noopener">HTTrack</a></td><td>The site's served HTML, images and files, saved locally</td><td>Nothing; free and GPL</td><td>You get their front-end files, not a working app, and copying their code and art is what the <a href="/safety/">safety page</a> warns against</td></tr>
+              <tr><td>A plain prompt in Claude Code</td><td>A good research note, as tested above</td><td>Claude Code</td><td>Free-form files; legal checks only if you ask</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>Where Replica sits.</strong> It is not a code generator by itself. It is eleven instruction files that make Claude Code research, plan, build, test and rebrand in a fixed order, inside your own project, with rules about what not to copy. The browser builders start faster. Replica gives you files on your own machine and a feature list you can score.</p>
+          <p>None of these routes changes the legal picture. Features can be rebuilt; names, logos, copy, art and code you did not write stay with their owner. See <a href="/safety/#legal">is it safe and legal</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>One plain-prompt run on {ran}, compared with the one <code>/replica-recon</code> run from 7 Dec 2026. Same model, flags and app. Claude Code was one patch version newer on {ran}. Language models vary from run to run, so treat the counts as one sample each, not an average.</li>
+          <li>Replica skill 1.0.0 at commit <code>77c9436</code>; the repo had not changed on {ran}. Times, turns, page counts and costs come from Claude Code's own logs of each run.</li>
+          <li>Counts in section 03 come from the files themselves: headings, rows and text searches. "Better" in the prose is my judgement, and I have said where.</li>
+          <li>Ten claims from the plain run were checked against the live Cal.com pages on {ran}. I did not check every line. On {checked} I re-checked three things before publishing: <code>cal.com/changelog</code> still returned 200, <code>github.com/calcom/cal.com</code> still redirected to <code>calcom/cal.diy</code>, and the skill repo was still at <code>77c9436</code>.</li>
+          <li>The other routes in section 05 were not run. Their rows come only from their own public docs, pricing pages and GitHub, read on {ran}. No accounts were made and no API keys were used. Prices and features change often.</li>
+          <li>No Cal.com account was used and nothing was signed up for. Cal.com and the other products are named only to describe this comparison. This site has no connection to any of them.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 20px; max-width: 42rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .col h3 { font-size: 20px; margin-top: 48px; margin-bottom: 12px; }
+  .col > h3:first-child { margin-top: 0; }
+  .col p strong { color: var(--text); font-weight: 500; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  pre { overflow-x: auto; }
+  @media (max-width: 1100px) { .col { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
