@@ -1,0 +1,380 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import bookingShot from '../assets/shots/workers-preview-booking.png';
+
+const title = 'Deploy a Replica skill project to Cloudflare Workers: a real dry run';
+const description =
+  'I pointed /replica-deploy at Cloudflare Workers instead of Vercel, on a real Next.js clone. What the preflight gate said, why node:sqlite breaks on Workers, how the run fixed it, and the deploy commands. Local preview only, nothing was deployed.';
+const checked = '13 Dec 2026';
+const widths = [875, 1750];
+const sizes = '(max-width: 960px) 100vw, 875px';
+const plainCheck = `$ npx vinext check
+  Imports: 5/5 fully supported
+  Libraries: 3/3 compatible
+  Overall: 94% compatible (15 supported, 0 partial, 1 issues)
+    ✗ __dirname / __filename (CommonJS globals)   eslint.config.mjs`;
+const plainFail = `GET /         200
+GET /login    200
+GET /signup   200
+GET /demo     500
+
+[vinext] Server render error: Error: operation not permitted, mkdir '/bundle/data'`;
+const prompt = `Use the replica-deploy skill on this project. The app is in app/ (name:
+Quietslot, a booking app; Next.js 15 App Router, SQLite through node:sqlite).
+
+- Host: Cloudflare Workers, not Vercel. Read Cloudflare's current Next.js
+  on Workers guide first and follow what it recommends today.
+- This is a dry run that ends at a local preview. My answer to "go live?"
+  is: not yet. Do NOT run any command that logs in to Cloudflare, deploys,
+  uses a temporary or preview account, or creates anything remote.
+- No Stripe, no OAuth providers, no email provider, no mobile app.
+
+1. Step 1 preflight: run every check that can run here and write the real
+   results into replica/deploy.md. Carry on after a failed check, but the
+   checklist must still say the real deploy is blocked and by what.
+2. Make the app actually run on the Workers runtime locally, changing as
+   little as you can. Existing tests and the Next.js build must still pass.
+3. Prove it: local Workers preview on port 8799, walk the core flow over
+   HTTP. Report exactly which steps worked.
+4. Finish deploy.md with the exact commands I would run myself, and the
+   DNS steps for the placeholder domain example.com.`;
+const command = `XDG_CONFIG_HOME=<empty folder> claude -p "$(cat prompt.txt)" \\
+  --setting-sources project,local --strict-mcp-config \\
+  --no-session-persistence --permission-mode dontAsk \\
+  --allowedTools "Read Write Edit Glob Grep WebFetch WebSearch Bash(ls:*)
+                  Bash(cat:*) Bash(npm:*) Bash(npx:*) Bash(node:*)
+                  Bash(python3:*) Bash(curl:*) Bash(grep:*) Bash(find:*)" \\
+  --max-turns 200 --output-format stream-json --verbose > run.jsonl`;
+const walk = `$ npm run build:cf-preview
+$ npm run preview:cf          # workerd through vite preview, port 8799
+$ npm run walk:cf
+1. Sign up                        ok (4 checks)
+2. Onboarding                     ok (2)
+3. Create a meeting type          ok (5)
+4. Open the public booking page   ok (3)
+5. Book a slot                    ok (2)
+6. See the confirmation           ok (2)
+7. Extra: the database rules hold on this runtime   ok (8)
+walk: all 7 steps worked (26 checks)`;
+const deploy = `# 0. Clean checkout, then the gate again
+python3 .claude/skills/replica-brand/sweep.py . --config replica/brand.json   # before any build
+python3 .claude/skills/replica-diff/parity.py replica/features.csv
+npm --prefix app ci
+npm --prefix app test
+npm --prefix app run build
+
+# 1. YOU: sign in (opens a browser). From inside app/
+cd app
+npx cf auth login
+
+# 2. YOU: first deploy, on the workers.dev address
+npm run deploy:vinext -- --dry-run    # validates the setup, builds and uploads nothing
+APP_URL=https://quietslot.<your-subdomain>.workers.dev npm run deploy:vinext
+
+# 3. YOU: walk the core flow on that address
+node scripts/walk-core-flow.mjs https://quietslot.<your-subdomain>.workers.dev
+
+# 4. YOU: once example.com is Active on Cloudflare, add  domains: ["example.com"]
+#    to the worker in cloudflare.config.ts, then deploy again
+APP_URL=https://example.com npm run deploy:vinext`;
+---
+<Base title={title} description={description}>
+  <Header />
+  <main>
+    <div class="wrap intro">
+      <p class="sheet mono">Run notes · run on {checked}</p>
+      <h1>Deploying a Replica project to Cloudflare Workers</h1>
+      <p class="lede">
+        <code>/replica-deploy</code> defaults to Vercel. Its text names "Cloudflare Pages" once and never mentions
+        Workers. I asked it to target Cloudflare Workers anyway, using the booking-app clone from the
+        <a href="/booking-clone/">build walkthrough</a>. It got the app running on the local Workers runtime and the
+        whole core flow passed. It also refused to call the app ready, for six good reasons.
+        <strong>Nothing was deployed.</strong> This is a local dry run, and the deploy commands at the end were not run by anyone.
+      </p>
+      <dl class="facts">
+        <div><dt>Skill run</dt><dd class="mono">12 min 31 s</dd></div>
+        <div><dt>Cost estimate</dt><dd class="mono">$7.99</dd></div>
+        <div><dt>Core flow on local Workers</dt><dd class="mono">26 / 26 checks</dd></div>
+        <div><dt>Preflight gate</dt><dd class="mono">blocked, 6 items</dd></div>
+      </dl>
+      <p class="note">The clone is my own local test app, "Quietslot". The safety and legal caveats on the <a href="/safety/">safety page</a> apply before you put any clone on the public internet.</p>
+      <div class="downloads">
+        <a class="btn btn-secondary btn-sm" href="/files/quietslot-deploy.md" download>deploy.md from the run · 15 KB</a>
+      </div>
+    </div>
+
+    <section id="skill">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">01 / The skill</span><div>
+          <h2>What <code>/replica-deploy</code> says about hosts</h2>
+          <p>From reading <code>replica-deploy/SKILL.md</code> (104 lines) and <code>preflight.md</code> (39 lines) at commit <code>77c9436</code>.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Step</th><th>What the skill says</th><th>On Workers</th></tr></thead>
+            <tbody>
+              <tr><td>1. Preflight</td><td>Playwright tests, parity must-haves, sweep exit 0, production build, legal pages, account deletion, your own favicon. "Any failure stops the deploy"</td><td>The same. None of it depends on the host</td></tr>
+              <tr><td>2. Production services</td><td>A separate production database, env vars in the host, Stripe live mode, OAuth redirects, email domain</td><td>The database is the hard part. See section 03</td></tr>
+              <tr><td>3. Host and domain</td><td>"Default: Vercel for Next.js (Netlify, Cloudflare Pages, Fly or Render otherwise)". A DNS table with <code>A @</code> and <code>CNAME www</code></td><td>Workers is not on the list, and the DNS table does not apply: a Worker custom domain creates its own record</td></tr>
+              <tr><td>4. Watch it</td><td>Error tracking, uptime checks, logs, analytics</td><td>The same</td></tr>
+            </tbody>
+          </table></div>
+          <p>The skill has no script of its own. It is a checklist plus three rules: nothing goes live without your go, you do every account step yourself, and no deploy before the rebrand sweep is clean. So "deploy to Workers with Replica" really means: give the skill the host in your prompt, and see how well Claude fills the gap.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="plain">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">02 / Without the skill</span><div>
+          <h2>First, the plain route: it builds, then breaks</h2>
+          <p>Before the skill run I followed Cloudflare's own guide by hand on an untouched copy of the clone, to see what breaks.</p>
+        </div></div>
+        <div class="col">
+          <p>Cloudflare's Next.js guide (page dated 5 Nov 2026) now recommends <strong>vinext</strong>, a Vite plugin that reimplements the Next.js API, and calls it beta. The OpenNext adapter is kept for apps that cannot migrate. The guide says to check compatibility first:</p>
+          <pre><code>{plainCheck}</code></pre>
+          <p>94%, and the one flag is a lint config file. It says nothing about the database. Then three things happened:</p>
+          <ol class="steps">
+            <li><strong><code>vinext init</code> failed to install.</strong> vinext 1.4.8 needs Vite 8. The clone's test runner, vitest 2, pins Vite 5. npm stopped with a peer dependency error. It worked after I moved vitest to version 5 and reinstalled from scratch. The clone's 35 unit tests still passed on vitest 5.</li>
+            <li><strong>The failed init had already edited <code>package.json</code>.</strong> It added <code>"type": "module"</code> and raised React from 19.1.0 to ^19.3.1 before the install step failed. Worth a commit before you run it.</li>
+            <li><strong>The Workers build passed, and the app was broken.</strong> I started the local preview and asked for four pages:</li>
+          </ol>
+          <pre><code>{plainFail}</code></pre>
+          <p>Pages that do not touch the database render. The first page that does returns 500. The clone keeps its data in a SQLite file through Node's built-in <code>node:sqlite</code>, and it failed even earlier, creating the folder for that file. Cloudflare's Node.js compatibility page lists <code>node:sqlite</code> under "non-functional stub modules": it can be imported, and it does nothing.</p>
+          <p><strong>A green compatibility check and a green build do not mean the app works on Workers.</strong> Only a request against the local runtime showed it.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="run">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">03 / The run</span><div>
+          <h2>The skill run, and how it solved the database</h2>
+          <p>One headless run in a throwaway project, with the deploy, diff, brand, launch and test skills copied in. Prompt shortened here:</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{prompt}</code></pre>
+          <pre><code>{command}</code></pre>
+          <dl class="facts facts-run">
+            <div><dt>Time</dt><dd class="mono">12 min 31 s</dd></div>
+            <div><dt>Cost estimate</dt><dd class="mono">$7.99</dd></div>
+            <div><dt>Turns</dt><dd class="mono">145</dd></div>
+            <div><dt>Commands refused</dt><dd class="mono">5</dd></div>
+          </dl>
+          <p>It read Cloudflare's guide, chose vinext, hit the same vitest conflict I had, and fixed it the same way. Then it made a choice I did not expect. I had assumed a port to D1, Cloudflare's SQL database. It did not use D1:</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Option</th><th>What it would take</th></tr></thead>
+            <tbody>
+              <tr><td>D1</td><td>D1's API is asynchronous and has no interactive transactions. The clone's data layer is synchronous, and its double-booking guard is a synchronous transaction. The run's estimate: rewrite all seven data modules and the booking logic</td></tr>
+              <tr><td>SQLite inside a Durable Object (chosen)</td><td>A Durable Object has its own SQLite storage with a synchronous API. The whole app runs inside one object, next to its database. The data modules, SQL and triggers stay as they are</td></tr>
+            </tbody>
+          </table></div>
+          <p>What it changed, from a file comparison I made afterwards:</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>File</th><th>Change</th></tr></thead>
+            <tbody>
+              <tr><td><code>worker/index.ts</code> (new, 34 lines)</td><td>Worker entry. Sends every request to one Durable Object, which runs vinext's handler</td></tr>
+              <tr><td><code>worker/db.ts</code> (new, 65 lines)</td><td>Adapter from Durable Object SQLite to the few <code>node:sqlite</code> calls the app uses, plus a migration runner</td></tr>
+              <tr><td><code>lib/db/index.ts</code></td><td>The transaction helper uses the platform's <code>transactionSync</code> when it exists. <code>BEGIN</code> and <code>COMMIT</code> statements are not allowed there. The Node path is unchanged</td></tr>
+              <tr><td><code>migrations/0001_init.sql</code></td><td>One timestamp check split into three shorter patterns. See below</td></tr>
+              <tr><td><code>cloudflare.config.ts</code>, <code>vite.config.ts</code> (new)</td><td>From <code>vinext init</code>, plus the Durable Object export with SQLite storage</td></tr>
+              <tr><td><code>package.json</code></td><td>vinext, Vite 8, vitest 2 to 5, React to ^19.3.1, <code>"type": "module"</code>, five new scripts</td></tr>
+              <tr><td><code>tsconfig.json</code>, <code>.gitignore</code>, <code>README.md</code></td><td>Small edits so the normal Next.js build ignores the Workers-only code</td></tr>
+              <tr><td><code>scripts/walk-core-flow.mjs</code> (new, 209 lines)</td><td>The HTTP walk used in the next section</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>The bug only the real runtime found.</strong> Sign-up, onboarding and creating a meeting type all worked on the first try. The first booking returned 500: "LIKE or GLOB pattern too complex". The schema checks the booking timestamp format with one long <code>GLOB</code> pattern. SQLite on Cloudflare limits a <code>LIKE</code> or <code>GLOB</code> pattern to 50 bytes. The run split the check into three shorter ones, with the same rule. No test, build or compatibility check would have caught this; Node's SQLite accepts the long pattern.</p>
+          <p><strong>The five refusals:</strong> two <code>git</code> commands and one command by direct path were not on my allowed list, a backup <code>cp</code> to its scratch folder, and <code>rm -rf</code> on the preview's state folder. For the last one it added an npm script that deletes only that folder and used it, and said so in its report. That is a workaround of a refused command, inside the project and disclosed, but you should know it can happen: allowing <code>npm</code> and <code>node</code> allows almost anything.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="preview">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">04 / Local preview</span><div>
+          <h2>The core flow on the local Workers runtime</h2>
+          <p>I rebuilt the preview myself after the run, from an empty local database, and ran its walk script again.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{walk}</code></pre>
+          <p>The extra checks are the ones that matter for a booking app: the same form sent twice returns the same booking, the same slot from a second session gets "slot taken", the calendar file route works, the signed-out redirect works, and logging in again works. The run also read the local database directly and reported that foreign keys were on and that a raw overlapping insert was refused by the schema's trigger. I did not repeat that last part.</p>
+          <p>The walk is plain HTTP with no browser, and the run said so. So I opened four pages of the preview in headless Chrome as well: sign-up, a public profile, and the booking page at 1280 and 375 pixels wide. No page errors, no horizontal overflow, and the time zone picker was filled in by client-side code. The only console error was a 404 for the favicon, which the clone does not have.</p>
+          <figure>
+            <div class="frame"><Image src={bookingShot} widths={widths} sizes={sizes} alt="Booking page of the local test app Quietslot: host name, a 30 minute meeting called Intro chat, a time zone picker set to Europe/Berlin, and a week of half-hour time slots." /></div>
+            <figcaption>My own local build, served by the Workers runtime on <span class="mono">localhost:8799</span>. Test data from the walk script. This is the 7-day list the gate marks as "partial".</figcaption>
+          </figure>
+          <p>Not walked on Workers: the weekly hours editor and guest cancel. Both pass on Node in the clone's older smoke test (34 of 34), which still runs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="gate">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">05 / The gate</span><div>
+          <h2>What the preflight gate said: blocked</h2>
+          <p>The app runs. The skill still says do not ship it, and it is right. From the <code>deploy.md</code> it wrote:</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Check</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>End-to-end suite</td><td>Fails. <code>npx playwright test</code> finds no tests. <code>/replica-test</code> was never run on this clone</td></tr>
+              <tr><td>Open S1 or S2 bugs</td><td>Cannot be checked. No bug list exists for the same reason</td></tr>
+              <tr><td>Parity must-haves</td><td>Fails. 18 of 22 done, score 55.4. Guest reschedule and host cancel are missing</td></tr>
+              <tr><td>Rebrand sweep</td><td>Passes on the source. See the note below</td></tr>
+              <tr><td>Production build</td><td>Passes, both the Next.js build and the Workers build. Unit tests 35 of 35</td></tr>
+              <tr><td>Privacy policy and terms</td><td>Fails. Neither page exists</td></tr>
+              <tr><td>Account deletion</td><td>Fails. No screen or action</td></tr>
+              <tr><td>Favicon and social image</td><td>Fails. Neither exists</td></tr>
+              <tr><td>Stripe, OAuth, email domain, store listing</td><td>Not applicable, by my prompt</td></tr>
+            </tbody>
+          </table></div>
+          <p>It added things that are not on the skill's list:</p>
+          <ul class="list">
+            <li><strong>No email is ever sent.</strong> The clone writes emails to a database table. In production a guest would get the confirmation page and nothing else. The run counted this as a sixth blocker.</li>
+            <li><strong>The dependency audit got worse.</strong> 3 advisories in production dependencies before, 9 after adding vinext (3 high, 6 moderate).</li>
+            <li><strong>One object, one place.</strong> Every request goes through a single Durable Object in one location. Fine for a small booking app, and it matches the clone's plan, but it does not scale out. The location is fixed on first use, so a data residency choice has to be made before the first production request.</li>
+            <li><strong>Backups are not finished.</strong> SQLite Durable Objects have point-in-time recovery for the last 30 days, but no restore route was written.</li>
+            <li><strong>CPU limit unknown.</strong> Sign-up and log-in hash a password. Whether that fits a plan's CPU limit was not tested.</li>
+          </ul>
+          <p><strong>A sweep trap on Workers.</strong> After a Workers build, <code>sweep.py</code> exits 1 with two hits. Both are in a generated Cloudflare types file, in a comment about "verti<strong>cal video</strong>s", which matches the avoid-name "Cal Video". This is the same inside-a-word matching described on the <a href="/sweep/">sweep page</a>, now blocking the deploy gate with a false alarm. Run the sweep on a clean checkout before building, or delete the <code>.cloudflare</code> folder first.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deploy">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">06 / Deploy</span><div>
+          <h2>The deploy step, from the docs. Not run</h2>
+          <p>These are the commands the run wrote for me, shortened. Every line marked YOU needs a Cloudflare account. Nobody ran them: not the skill, not me.</p>
+        </div></div>
+        <div class="col">
+          <pre><code>{deploy}</code></pre>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Part</th><th>How it works on Workers</th><th>Checked how</th></tr></thead>
+            <tbody>
+              <tr><td>Deploy command</td><td><code>vinext init</code> adds a <code>deploy:vinext</code> script that runs <code>vinext-cloudflare deploy</code></td><td>Its <code>--help</code> lists <code>--dry-run</code>: "Validate setup without building or deploying". I did not run even the dry run</td></tr>
+              <tr><td>Sign-in</td><td><code>cf</code> is Cloudflare's CLI, installed by <code>vinext init</code>. It has an <code>auth</code> command group</td><td>I saw the <code>auth</code> group in its help. The exact <code>login</code> subcommand is the run's claim, not confirmed</td></tr>
+              <tr><td>Database</td><td>Nothing to create by hand. The first deploy creates the Durable Object class with SQLite storage; the first request runs the migration</td><td>Local preview only. On Cloudflare's pricing page, SQLite-backed Durable Objects are available on the Workers Free plan</td></tr>
+              <tr><td>Domain</td><td>The domain's DNS must be on Cloudflare. A Worker Custom Domain then creates the DNS record and certificate itself, so the skill's <code>A @</code> and <code>CNAME www</code> rows are not set by hand</td><td>Cloudflare's Custom Domains page. It also says a Custom Domain cannot go on a hostname that already has a CNAME record</td></tr>
+              <tr><td>www redirect</td><td>The run suggests a placeholder <code>AAAA www</code> record plus a redirect rule to the apex</td><td>Not checked</td></tr>
+            </tbody>
+          </table></div>
+          <p>The full checklist, with the production, domain and first-week sections, is the download at the top. Treat its Cloudflare steps as a draft to check against the current docs, not as tested instructions.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="checked">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">07 / Checked</span><div>
+          <h2>Did the run's claims hold up?</h2>
+          <p>I checked fourteen things it reported, by running them again or reading Cloudflare's docs on {checked}.</p>
+        </div></div>
+        <div class="col">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Claim</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Unit tests 35 of 35 after the changes</td><td>Held</td></tr>
+              <tr><td>The normal Next.js build still passes</td><td>Held</td></tr>
+              <tr><td>The Node smoke test still passes, 34 of 34</td><td>Held</td></tr>
+              <tr><td>The Workers walk passes, 7 steps and 26 checks</td><td>Held, on a fresh build and an empty local database</td></tr>
+              <tr><td>Parity 55.4, must-haves 18 of 22</td><td>Held. I re-ran <code>parity.py</code></td></tr>
+              <tr><td>Sweep clean on the source tree</td><td>Held, on a copy without build output</td></tr>
+              <tr><td>Sweep reports 2 false hits after a Workers build</td><td>Held. Same two lines</td></tr>
+              <tr><td><code>node:sqlite</code> is a non-functional stub on Workers</td><td>Held. Listed on the Node.js compatibility page</td></tr>
+              <tr><td>50-byte limit on <code>LIKE</code> and <code>GLOB</code> patterns</td><td>Held. On the Durable Objects limits page, and the D1 limits page has the same row</td></tr>
+              <tr><td>30 days of point-in-time recovery</td><td>Held. The storage API page says a bookmark must be within the last 30 days</td></tr>
+              <tr><td>9 audit advisories, 3 high</td><td>Held</td></tr>
+              <tr><td><code>deploy:vinext -- --dry-run</code> exists</td><td>Held, from the command's help text</td></tr>
+              <tr><td>No login, deploy or remote command was run</td><td>Held. I read all 62 shell commands in the log. The run also had no Cloudflare login to use: I pointed the CLI's config at an empty folder</td></tr>
+              <tr><td><code>npx cf auth login</code> is the sign-in command</td><td>Not confirmed. The run could not run <code>cf</code> and said so</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>13 of 14 held, 1 not confirmed.</strong> Not rechecked: the Playwright "no tests found" result, the direct database reads, and anything about limits on a real account.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tips">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">08 / If you try it</span><div>
+          <h2>What I would do the same way again</h2>
+        </div></div>
+        <div class="col">
+          <ol class="steps">
+            <li><strong>Name the host in the prompt and tell it to read the host's current guide.</strong> The skill's default is Vercel, and Cloudflare's recommended route changed recently. A model's memory of "Next.js on Cloudflare" may be a year old.</li>
+            <li><strong>Pick the host at <code>/replica-architect</code> time if you can.</strong> This clone was planned for a laptop with a SQLite file. A plan made for Workers from the start would have chosen its database to fit.</li>
+            <li><strong>Make it prove the flow on the local runtime.</strong> The compatibility check and both builds were green while the app was broken, twice: once for the database module and once for the 50-byte pattern limit.</li>
+            <li><strong>Commit before <code>vinext init</code>.</strong> It edits <code>package.json</code> even when it fails.</li>
+            <li><strong>Sweep before you build</strong>, or the generated types file trips the gate.</li>
+            <li><strong>Keep the Cloudflare login away from the run.</strong> The skill's rule is that you do the account steps. A dry run with no credentials in reach makes that a fact instead of a promise.</li>
+            <li><strong>Read the "blocked" list first.</strong> A working preview is not a launch. No legal pages, no account deletion and no email are each enough to stop.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap">
+        <div class="sec-head"><span class="sheet">09 / Method</span><div>
+          <h2>How this was tested, and what was not</h2>
+        </div></div>
+        <ul class="col method">
+          <li>Replica skill 1.0.0 at commit <code>77c9436</code>. One headless run of <code>/replica-deploy</code> with Claude Code 2.1.335; the log names the model as claude-fable-5-2. Skills were copied into a throwaway project, with my user-level settings and MCP servers kept out. Time, turns, refusals and cost come from Claude Code's own log. A second run could differ, including in its choice of database.</li>
+          <li><strong>Nothing was deployed.</strong> No Cloudflare account was used, no Worker, database, domain or paid service was created, and no login command was run. Everything ran on one Mac with Node 22.23, through <code>vite preview</code> and the local Workers runtime. Behaviour on Cloudflare's real network, plan limits, cold starts, cost and the custom domain steps are untested.</li>
+          <li>The clone's source from 9 Dec was no longer on disk. I rebuilt it by replaying every file write and edit recorded in that day's build log (85 writes, 13 edits, none failed), then confirmed the same results as on 9 Dec: 35 of 35 tests and a passing build. It is the same code, but a fresh <code>npm install</code>, so dependency versions may differ slightly.</li>
+          <li>The plain route in section 02 was done by hand on a second copy, with vinext 1.4.8. I forced no flags past the dependency error; I upgraded vitest and reinstalled.</li>
+          <li>The browser check was four pages in headless Chrome, signed out. I did not click through the flow in a browser, test with a keyboard or screen reader, or look at the signed-in screens.</li>
+          <li>Cloudflare facts come from its public docs, fetched on {checked}: the Next.js on Workers guide, Node.js compatibility, Durable Objects storage API, limits and pricing, D1 limits, and Custom Domains. They change often. vinext is described there as beta.</li>
+          <li>The clone's source code is not published. The download is the run's checklist only. Quietslot is a local test app; it was built from a public-pages map of Cal.com, which is named only to describe the test. This site has no connection to Cal.com or Cloudflare.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer checked={checked} />
+</Base>
+
+<style>
+  .intro { padding-top: 72px; padding-bottom: 72px; }
+  .intro .sheet { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--text-2); margin: 24px 0 32px; max-width: 42rem; }
+  .lede strong { color: var(--text); font-weight: 500; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 20px; max-width: 42rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); max-width: 875px; }
+  .facts div { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .col { max-width: 864px; margin: 0 0 0 auto; }
+  .col > * { margin-bottom: 24px; }
+  .col > *:last-child { margin-bottom: 0; }
+  .col p { color: var(--text-2); max-width: 42rem; }
+  .steps { padding-left: 22px; }
+  .steps li { color: var(--text-2); margin-bottom: 14px; max-width: 42rem; }
+  .steps strong, .col p strong, .list strong { color: var(--text); font-weight: 500; }
+  .list { padding-left: 20px; }
+  .list li { color: var(--text-2); margin-bottom: 10px; max-width: 42rem; }
+  .method { padding: 0; list-style: none; }
+  .method li { color: var(--text-2); padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .method strong { color: var(--text); font-weight: 500; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; max-width: 42rem; }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--muted); }
+  th { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--raised); }
+  pre { overflow-x: auto; }
+  @media (max-width: 1100px) { .col { margin-left: 0; } }
+  @media (max-width: 640px) {
+    .intro { padding-top: 48px; padding-bottom: 48px; }
+    h1 { font-size: 34px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
